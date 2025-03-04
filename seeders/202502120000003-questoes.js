@@ -5,14 +5,14 @@ module.exports = {
         {
             enunciado: 'Resolva a equação 2x + 3 = 7.',
             tipo_resposta: 'discursiva',
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            created_at: new Date(),
+            updated_at: new Date(),
         },
         {
             enunciado: 'Qual é a derivada de x²?',
             tipo_resposta: 'objetiva',
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            created_at: new Date(),
+            updated_at: new Date(),
         },
     ]),
 

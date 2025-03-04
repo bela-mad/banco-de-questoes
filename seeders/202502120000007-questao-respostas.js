@@ -7,24 +7,24 @@ module.exports = {
             resposta_id: 1,
             correta: true,
             nivel_dificuldade: 'facil',
-            createdAt: new Date(),
-            updatedAt: new Date()
+            created_at: new Date(),
+            updated_at: new Date()
         },
         {
             questao_id: 2,
             resposta_id: 2,
             correta: true,
             nivel_dificuldade: 'medio',
-            createdAt: new Date(),
-            updatedAt: new Date()
+            created_at: new Date(),
+            updated_at: new Date()
         },
         {
             questao_id: 2,
             resposta_id: 1,
             correta: false,
             nivel_dificuldade: 'medio',
-            createdAt: new Date(),
-            updatedAt: new Date()
+            created_at: new Date(),
+            updated_at: new Date()
         },
     ]),
 

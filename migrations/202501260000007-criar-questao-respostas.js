@@ -36,15 +36,15 @@ module.exports = {
       type: DataTypes.ENUM('facil', 'medio', 'dificil'),
       allowNull: false,
     },
-    createdAt: {
+    created_at: {
       allowNull: false,
       type: DataTypes.DATE,
     },
-    updatedAt: {
+    updated_at: {
       allowNull: false,
       type: DataTypes.DATE,
     },
-    deletedAt: {
+    deleted_at: {
       allowNull: true,
       type: DataTypes.DATE,
     },

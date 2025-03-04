@@ -4,18 +4,18 @@ module.exports = {
     up: async (queryInterface, Sequelize) => queryInterface.bulkInsert('assuntos', [
         {
             nome: 'Grafos',
-            createdAt: new Date(),
-            updatedAt: new Date()
+            created_at: new Date(),
+            updated_at: new Date()
         },
         {
             nome: 'Métodos de Prova',
-            createdAt: new Date(),
-            updatedAt: new Date()
+            created_at: new Date(),
+            updated_at: new Date()
         },
         {
             nome: 'Indução Matemática',
-            createdAt: new Date(),
-            updatedAt: new Date()
+            created_at: new Date(),
+            updated_at: new Date()
         },
     ]),
 

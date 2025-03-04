@@ -4,18 +4,18 @@ module.exports = {
     up: async (queryInterface, Sequelize) => queryInterface.bulkInsert('materias', [
         {
             nome: 'FMCC',
-            createdAt: new Date(),
-            updatedAt: new Date()
+            created_at: new Date(),
+            updated_at: new Date()
         },
         {
             nome: 'Teoria da Computação',
-            createdAt: new Date(),
-            updatedAt: new Date()
+            created_at: new Date(),
+            updated_at: new Date()
         },
         {
             nome: 'PAA',
-            createdAt: new Date(),
-            updatedAt: new Date()
+            created_at: new Date(),
+            updated_at: new Date()
         },
     ]),
 

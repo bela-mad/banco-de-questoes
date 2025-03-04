@@ -6,14 +6,14 @@ module.exports = {
         {
             texto: 'x = 2',
             tipo_resposta: 'discursiva',
-            createdAt: new Date(),
-            updatedAt: new Date()
+            created_at: new Date(),
+            updated_at: new Date()
         },
         {
             texto: '2x',
             tipo_resposta: 'objetiva',
-            createdAt: new Date(),
-            updatedAt: new Date()
+            created_at: new Date(),
+            updated_at: new Date()
         },
     ]),
 
