@@ -1,25 +1,25 @@
-const { DataTypes } = require("sequelize");
-const database = require("../index");
+module.exports = (sequelize, DataTypes) => {
 
-const QuestaoArquivo = database.define(
-  "QuestaoArquivo",
-  {
-    id: {
-      type: DataTypes.INTEGER,
-      autoIncrement: true,
-      allowNull: false,
-      primaryKey: true,
+  const QuestaoArquivo = sequelize.define(
+    "QuestaoArquivo",
+    {
+      id: {
+        type: DataTypes.INTEGER,
+        autoIncrement: true,
+        allowNull: false,
+        primaryKey: true,
+      },
+      ordem: {
+        type: DataTypes.INTEGER,
+        allowNull: false
+      },
     },
-    ordem: {
-      type: Sequelize.INTEGER,
-      allowNull: false
-    },
-  },
-  {
-    tableName: "questoes_arquivos",
-    timestamps: true,
-    underscored: true,
-  }
-);
+    {
+      tableName: "questoes_arquivos",
+      timestamps: true,
+      underscored: true,
+    }
+  );
 
-module.exports = QuestaoArquivo;
+  return QuestaoArquivo;
+};
