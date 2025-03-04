@@ -1,7 +1,7 @@
 'use strict';
 
 module.exports = {
-    up: async (queryInterface, Sequelize) => queryInterface.bulkInsert('materias', [
+    up: async (queryInterface) => queryInterface.bulkInsert('materias', [
         {
             nome: 'FMCC',
             created_at: new Date(),

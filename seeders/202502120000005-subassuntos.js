@@ -1,7 +1,7 @@
 'use strict';
 
 module.exports = {
-    up: async (queryInterface, Sequelize) => queryInterface.bulkInsert('subassuntos', [
+    up: async (queryInterface) => queryInterface.bulkInsert('subassuntos', [
         {
             nome: 'Prova direta',
             created_at: new Date(),

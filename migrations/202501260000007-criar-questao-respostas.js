@@ -50,5 +50,5 @@ module.exports = {
     },
   }),
 
-  down: async (queryInterface) => queryInterface.dropTable('questao_respostas'),
+  down: async (queryInterface) => queryInterface.dropTable('questoes_respostas'),
 };

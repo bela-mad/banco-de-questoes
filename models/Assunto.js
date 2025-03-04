@@ -15,7 +15,7 @@ module.exports = (sequelize, DataTypes) => {
     },
     {
       tableName: "assuntos",
-      timestamps: false,
+      timestamps: true,
       underscored: true,
     }
   );

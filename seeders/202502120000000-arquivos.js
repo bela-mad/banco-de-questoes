@@ -1,7 +1,7 @@
 'use strict';
 
 module.exports = {
-    up: async (queryInterface, Sequelize) => queryInterface.bulkInsert('arquivos', [
+    up: async (queryInterface) => queryInterface.bulkInsert('arquivos', [
         {
             nome: 'imagem-equacao.png',
             hash: 'abc123def456',

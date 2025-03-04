@@ -1,7 +1,7 @@
 'use strict';
 
 module.exports = {
-    up: async (queryInterface, Sequelize) => queryInterface.bulkInsert('questoes', [
+    up: async (queryInterface) => queryInterface.bulkInsert('questoes', [
         {
             enunciado: 'Resolva a equação 2x + 3 = 7.',
             tipo_resposta: 'discursiva',

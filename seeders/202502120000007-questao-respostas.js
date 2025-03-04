@@ -1,7 +1,7 @@
 'use strict';
 
 module.exports = {
-    up: async (queryInterface, Sequelize) => queryInterface.bulkInsert('questoes_respostas', [
+    up: async (queryInterface) => queryInterface.bulkInsert('questoes_respostas', [
         {
             questao_id: 1,
             resposta_id: 1,
