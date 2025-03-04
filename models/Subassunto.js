@@ -24,17 +24,17 @@ module.exports = (sequelize, DataTypes) => {
     Subassunto.associate = (models) => {
         // Relacionamento entre Subassunto e Assunto
         Subassunto.belongsToMany(models.Assunto, {
-            through: "AssuntoSubassunto",
-            foreignKey: "subassuntoId",
-            otherKey: "assuntoId",
+            through: models.AssuntoSubassunto,
+            foreignKey: "subassunto_id",
+            otherKey: "assunto_id",
             as: "Assuntos",
         });
 
         // Relacionamento entre Subassunto e Questao
         Subassunto.belongsToMany(models.Questao, {
-            through: "QuestaoSubassunto",
-            foreignKey: "subassuntoId",
-            otherKey: "questaoId",
+            through: models.QuestaoSubassunto,
+            foreignKey: "subassunto_id",
+            otherKey: "questao_id",
             as: "Questoes",
         });
     };

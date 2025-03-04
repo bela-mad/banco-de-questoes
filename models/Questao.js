@@ -29,32 +29,32 @@ module.exports = (sequelize, DataTypes) => {
     // Relacionamento Questao e Arquivo
     Questao.belongsToMany(models.Arquivo, {
       through: models.QuestaoArquivo,
-      foreignKey: "questaoId",
-      otherKey: "arquivoId",
+      foreignKey: "questao_id",
+      otherKey: "arquivo_id",
       as: "arquivos",
     });
 
     // Relacionamento Questao e Assunto
     Questao.belongsToMany(models.Assunto, {
-      through: "QuestaoAssunto",
-      foreignKey: "questaoId",
-      otherKey: "assuntoId",
+      through: models.QuestaoAssunto,
+      foreignKey: "questao_id",
+      otherKey: "assunto_id",
       as: "assuntos",
     });
 
     // Relacionamento Questao e Resposta
     Questao.belongsToMany(models.Resposta, {
       through: models.QuestaoResposta,
-      foreignKey: "questaoId",
-      otherKey: "respostaId",
+      foreignKey: "questao_id",
+      otherKey: "resposta_id",
       as: "respostas",
     });
 
     // Relacionamento Questao e Subassunto
     Questao.belongsToMany(models.Subassunto, {
-      through: "QuestaoSubassunto",
-      foreignKey: "questaoId",
-      otherKey: "subassuntoId",
+      through: models.QuestaoSubassunto,
+      foreignKey: "questao_id",
+      otherKey: "subassunto_id",
       as: "subassuntos",
     });
   };

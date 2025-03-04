@@ -1,19 +1,12 @@
 module.exports = (sequelize, DataTypes) => {
-
   const QuestaoArquivo = sequelize.define(
     "QuestaoArquivo",
     {
-      id: {
-        type: DataTypes.INTEGER,
-        autoIncrement: true,
-        allowNull: false,
-        primaryKey: true,
-      },
       ordem: {
         type: DataTypes.INTEGER,
         allowNull: false
       },
-      questaoId: {
+      questao_id: {
         type: DataTypes.INTEGER,
         allowNull: false,
         references: {
@@ -23,7 +16,7 @@ module.exports = (sequelize, DataTypes) => {
         onUpdate: "CASCADE",
         onDelete: "CASCADE",
       },
-      arquivoId: {
+      arquivo_id: {
         type: DataTypes.INTEGER,
         allowNull: false,
         references: {

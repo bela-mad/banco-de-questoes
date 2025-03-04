@@ -23,9 +23,9 @@ module.exports = (sequelize, DataTypes) => {
   // Relacionamento entre Matéria e Assunto
   Materia.associate = (models) => {
     Materia.belongsToMany(models.Assunto, {
-      through: "MateriaAssunto",
-      foreignKey: "materiaId",
-      otherKey: "assuntoId",
+      through: models.MateriaAssunto,
+      foreignKey: "materia_id",
+      otherKey: "assunto_id",
       as: "Assuntos",
     });
   };

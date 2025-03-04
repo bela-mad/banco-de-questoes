@@ -32,8 +32,8 @@ module.exports = (sequelize, DataTypes) => {
   Arquivo.associate = (models) => {
     Arquivo.belongsToMany(models.Questao, {
       through: models.QuestaoArquivo,
-      foreignKey: "arquivoId",
-      otherKey: "questaoId",
+      foreignKey: "arquivo_id",
+      otherKey: "questao_id",
       as: "Questoes",
     });
   };

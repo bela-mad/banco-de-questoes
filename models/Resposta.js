@@ -28,8 +28,8 @@ module.exports = (sequelize, DataTypes) => {
     // Relacionamento entre Resposta e Questao
     Resposta.belongsToMany(models.Questao, {
       through: models.QuestaoResposta,
-      foreignKey: "respostaId",
-      otherKey: "questaoId",
+      foreignKey: "resposta_id",
+      otherKey: "questao_id",
       as: "questoes",
     });
   };

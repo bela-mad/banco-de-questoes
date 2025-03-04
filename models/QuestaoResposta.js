@@ -2,12 +2,6 @@ module.exports = (sequelize, DataTypes) => {
   const QuestaoResposta = sequelize.define(
     "QuestaoResposta",
     {
-      id: {
-        type: DataTypes.INTEGER,
-        autoIncrement: true,
-        allowNull: false,
-        primaryKey: true
-      },
       correta: {
         type: DataTypes.BOOLEAN,
         allowNull: false
@@ -16,7 +10,7 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.ENUM('facil', 'medio', 'dificil'),
         allowNull: false
       },
-      questaoId: {
+      questao_id: {
         type: DataTypes.INTEGER,
         allowNull: false,
         references: {
@@ -26,7 +20,7 @@ module.exports = (sequelize, DataTypes) => {
         onUpdate: "CASCADE",
         onDelete: "CASCADE",
       },
-      respostaId: {
+      resposta_id: {
         type: DataTypes.INTEGER,
         allowNull: false,
         references: {
