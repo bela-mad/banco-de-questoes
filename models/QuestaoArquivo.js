@@ -13,6 +13,26 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.INTEGER,
         allowNull: false
       },
+      questaoId: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: {
+          model: "questoes",
+          key: "id",
+        },
+        onUpdate: "CASCADE",
+        onDelete: "CASCADE",
+      },
+      arquivoId: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: {
+          model: "arquivos",
+          key: "id",
+        },
+        onUpdate: "CASCADE",
+        onDelete: "CASCADE",
+      },
     },
     {
       tableName: "questoes_arquivos",
