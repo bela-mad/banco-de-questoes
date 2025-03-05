@@ -1,35 +1,34 @@
 module.exports = (sequelize, DataTypes) => {
-    const MateriaAssunto = sequelize.define(
-      "MateriaAssunto",
-      {
-        materia_id: {
-          type: DataTypes.INTEGER,
-          allowNull: false,
-          references: {
-            model: "materias",
-            key: "id",
-          },
-          onUpdate: "CASCADE",
-          onDelete: "CASCADE",
+  const MateriaAssunto = sequelize.define(
+    "MateriaAssunto",
+    {
+      materia_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: {
+          model: "materias",
+          key: "id",
         },
-        assunto_id: {
-          type: DataTypes.INTEGER,
-          allowNull: false,
-          references: {
-            model: "assuntos",
-            key: "id",
-          },
-          onUpdate: "CASCADE",
-          onDelete: "CASCADE",
-        },
+        onUpdate: "CASCADE",
+        onDelete: "CASCADE",
       },
-      {
-        tableName: "materias_assuntos",
-        timestamps: true,
-        underscored: true,
-      }
-    );
-  
-    return MateriaAssunto;
-  };
-  
+      assunto_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: {
+          model: "assuntos",
+          key: "id",
+        },
+        onUpdate: "CASCADE",
+        onDelete: "CASCADE",
+      },
+    },
+    {
+      tableName: "materias_assuntos",
+      timestamps: true,
+      underscored: true,
+    }
+  );
+
+  return MateriaAssunto;
+};
