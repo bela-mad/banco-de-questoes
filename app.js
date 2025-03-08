@@ -9,8 +9,31 @@ app.use(express.json());
 
 const PORT = process.env.PORT || 3000;
 
+const arquivoRoutes = require('./router/arquivoRouter.js');
+const assuntoRoutes = require('./router/assuntoRouter.js');
+const assuntoSubassuntoRoutes = require('./router/assuntoSubassuntoRouter.js');
+const materiaRoutes = require('./router/materiaRouter.js');
+const materiaAssuntoRoutes = require('./router/materiaAssuntoRouter.js');
 const questaoRoutes = require('./router/questaoRouter.js');
-app.use('/questoes', questaoRoutes); 
+const questaoArquivoRoutes = require('./router/questaoArquivoRouter.js');
+const questaoAssuntoRoutes = require('./router/questaoAssuntoRouter.js');
+const questaoRespostaRoutes = require('./router/questaoRespostaRouter.js');
+const questaoSubassuntoRoutes = require('./router/questaoSubassuntoRouter.js');
+const respostaRoutes = require('./router/respostaRouter.js');
+const subassuntoRoutes = require('./router/subassuntoRouter.js');
+
+app.use('/arquivos', arquivoRoutes);
+app.use('/assuntos', assuntoRoutes);
+app.use('/assunto-subassunto', assuntoSubassuntoRoutes);
+app.use('/materias', materiaRoutes);
+app.use('/materia-assunto', materiaAssuntoRoutes);
+app.use('/questoes', questaoRoutes);
+app.use('/questao-arquivo', questaoArquivoRoutes);
+app.use('/questao-assunto', questaoAssuntoRoutes);
+app.use('/questao-resposta', questaoRespostaRoutes);
+app.use('/questao-subassunto', questaoSubassuntoRoutes);
+app.use('/respostas', respostaRoutes); 
+app.use('/subassuntos', subassuntoRoutes);
 
 // Rota de exemplo
 app.get("/", (req, res) => {
