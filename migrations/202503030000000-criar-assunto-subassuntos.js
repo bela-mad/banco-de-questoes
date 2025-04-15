@@ -2,6 +2,12 @@
 
 module.exports = {
   up: async (queryInterface, DataTypes) => queryInterface.createTable('assuntos_subassuntos', {
+    id: {
+      type: DataTypes.BIGINT,
+      autoIncrement: true,
+      allowNull: false,
+      primaryKey: true,
+    },
     assunto_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
