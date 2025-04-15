@@ -27,7 +27,7 @@ module.exports = (sequelize, DataTypes) => {
       through: models.AssuntoSubassunto,
       foreignKey: "subassunto_id",
       otherKey: "assunto_id",
-      as: "Assuntos",
+      as: "assuntos", // Alterado para letra minúscula para manter consistência
     });
 
     // Relacionamento entre Subassunto e Questao
@@ -35,7 +35,7 @@ module.exports = (sequelize, DataTypes) => {
       through: models.QuestaoSubassunto,
       foreignKey: "subassunto_id",
       otherKey: "questao_id",
-      as: "Questoes",
+      as: "questoes",
     });
   };
 

@@ -26,7 +26,7 @@ module.exports = (sequelize, DataTypes) => {
       through: models.MateriaAssunto,
       foreignKey: "materia_id",
       otherKey: "assunto_id",
-      as: "Assuntos",
+      as: "assuntos",
     });
   };
 
