@@ -2,7 +2,7 @@ const { Subassunto } = require('../models');
 
 module.exports = {
     // Criar um novo subassunto
-    async criar(req, res) {
+    async create(req, res) {
         try {
             const { nome } = req.body;
             const novo_subassunto = await Subassunto.create({ nome });
@@ -14,7 +14,7 @@ module.exports = {
     },
 
     // Deletar subassunto
-    async deletar(req, res) {
+    async delete(req, res) {
         try {
             const { id } = req.params;
             const subassunto = await Subassunto.findByPk(id);
@@ -31,7 +31,7 @@ module.exports = {
     },
 
     // Atualizar subassunto
-    async atualizar(req, res) {
+    async update(req, res) {
         try {
             const { id } = req.params;
             const { nome } = req.body;

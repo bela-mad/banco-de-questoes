@@ -2,7 +2,7 @@ const { Resposta } = require('../models');
 
 module.exports = {
     // Criar uma nova resposta
-    async criar(req, res) {
+    async create(req, res) {
         try {
             const { texto, tipo_resposta } = req.body;
             const nova_resposta = await Resposta.create({ texto, tipo_resposta });
@@ -14,7 +14,7 @@ module.exports = {
     },
 
     // Deletar resposta
-    async deletar(req, res) {
+    async delete(req, res) {
         try {
             const { id } = req.params;
             const resposta = await Resposta.findByPk(id);
@@ -31,7 +31,7 @@ module.exports = {
     },
 
     // Atualizar resposta
-    async atualizar(req, res) {
+    async update(req, res) {
         try {
             const { id } = req.params;
             const { texto, tipo_resposta } = req.body;

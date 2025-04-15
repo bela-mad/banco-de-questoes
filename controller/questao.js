@@ -1,99 +1,120 @@
-const { Questao, Assunto, Subassunto, Materia, Arquivo, QuestaoResposta, Resposta } = require('../models');
-const { Op } = require('sequelize');
-
-// Filtrar questões por matéria, assunto, subassunto, nível de dificuldade, tipo de questão ou presença de imagens
-async function filtrateQuestions({ materia_id, assunto_id, subassunto_id, nivel_dificuldade, tipo_resposta, comImagens }) {
-    const filtros = {
-        where: {},
-        include: [
-            {
-                model: QuestaoResposta,
-                attributes: ['id', 'texto', 'correta'],
-                required: false
-            }
-        ]
-    };
-
-    // Filtrar por matéria
-    if (materia_id) {
-        filtros.include.push({
-            model: Materia,
-            where: { id: materia_id },
-            required: true
-        });
-    }
-
-    // Filtrar por assunto ou subassunto (mas nunca os dois ao mesmo tempo)
-    if (assunto_id && subassunto_id) {
-        throw new Error('Uma questão não pode estar associada a um assunto e um subassunto ao mesmo tempo.');
-    }
-    if (assunto_id) {
-        filtros.include.push({
-            model: Assunto,
-            where: { id: assunto_id },
-            required: true
-        });
-    } else if (subassunto_id) {
-        filtros.include.push({
-            model: Subassunto,
-            where: { id: subassunto_id },
-            required: true
-        });
-    }
-
-    // Filtrar por tipo de questão
-    if (tipo_resposta) {
-        filtros.where.tipo_resposta = tipo_resposta;
-    }
-
-    // Filtrar por nível de dificuldade
-    if (nivel_dificuldade) {
-        filtros.include.push({
-            model: QuestaoResposta,
-            where: { nivel_dificuldade: { [Op.eq]: nivel_dificuldade } }, // Usando Op para comparar
-            required: true
-        });
-    }
-
-    // Filtrar por presença de imagens
-    if (comImagens === false || comImagens === undefined) {
-        filtros.include.push({
-            model: Arquivo,
-            required: false,
-        });
-        filtros.where['$Arquivos.id$'] = null;
-    }
-
-    // Buscar questões filtradas no banco
-    const questoes = await Questao.findAll(filtros);
-
-    return questoes;
-}
+const { Questao, Arquivo, QuestaoResposta, QuestaoArquivo, Resposta, sequelize } = require('../models');
+const questaoService = require('../services/questaoService');
 
 module.exports = {
-    // Criar uma nova questão
+    // Cria uma nova questão
     async create(req, res) {
-        try {
-            const { enunciado, dificuldade, materia_id, assunto_id } = req.body;
-            const nova_questao = await Questao.create({ enunciado, dificuldade, materia_id, assunto_id });
+        const {
+            enunciado,
+            tipo_resposta,
+            nivel_dificuldade,
+            arquivos,
+            assuntos,
+            subassuntos,
+            respostas
+        } = req.body;
 
-            return res.status(201).json(nova_questao);
+        try {
+            const novaQuestao = await sequelize.transaction(async (t) => {
+                const questao = await Questao.create({
+                    enunciado,
+                    tipo_resposta,
+                    nivel_dificuldade,
+                }, { transaction: t });
+
+                // Verifica e associa arquivo (se existir)
+                if (arquivos && Array.isArray(arquivos)) {
+                    for (const arq of arquivos) {
+                        const novoArquivo = await Arquivo.create({
+                            nome: arq.nome || '',
+                            hash: arq.hash,
+                            tamanho: arq.tamanho
+                        }, { transaction: t });
+
+                        await QuestaoArquivo.create({
+                            ordem: arq.ordem || 1,
+                            questao_id: questao.id,
+                            arquivo_id: novoArquivo.id
+                        }, { transaction: t });
+                    }
+                }
+
+                // Associa assuntos (se existirem)
+                if (assuntos && Array.isArray(assuntos) && assuntos.length > 0) {
+                    await questao.setAssuntos(assuntos, { transaction: t });
+                }
+
+                // Associa subassuntos (se existirem)
+                if (subassuntos && Array.isArray(subassuntos) && subassuntos.length > 0) {
+                    await questao.setSubassuntos(subassuntos, { transaction: t });
+                }
+
+                // Cria respostas e associa via QuestaoResposta (se existirem)
+                if (respostas && Array.isArray(respostas)) {
+                    for (const r of respostas) {
+                        const resposta = await Resposta.create({
+                            texto: r.texto,
+                            tipo_resposta: r.tipo_resposta
+                        }, { transaction: t });
+
+                        await QuestaoResposta.create({
+                            correta: r.correta || false,
+                            questao_id: questao.id,
+                            resposta_id: resposta.id
+                        }, { transaction: t });
+                    }
+                }
+
+                return questao;
+            });
+
+            res.status(201).json({ mensagem: "Questão criada com sucesso", questao: novaQuestao });
+
         } catch (error) {
-            return res.status(500).json({ erro: 'Erro ao criar a questão', detalhes: error.message });
+            console.error("Erro ao criar questão:", error.message);
+            res.status(500).json({ erro: "Erro ao criar questão" });
         }
     },
 
-    // Deletar uma questão
+    // Deleta uma questão
     async delete(req, res) {
+        const { id } = req.params;
+
         try {
-            const { id } = req.params;
             const questao = await Questao.findByPk(id);
 
             if (!questao) {
                 return res.status(404).json({ erro: 'Questão não encontrada' });
             }
 
-            await questao.destroy();
+            await sequelize.transaction(async (t) => {
+                // remove arquivos que estão associados
+                await QuestaoArquivo.destroy({
+                    where: { questao_id: id }, transaction: t
+                });
+
+                // remove associações de assuntos
+                await questao.setAssuntos([], { transaction: t });
+
+                // remove associações de subassuntos
+                await questao.setSubassuntos([], { transaction: t });
+
+                // remove respostas vinculadas
+                const questaoRespostas = await QuestaoResposta.findAll({
+                    where: { questao_id: id }, transaction: t
+                });
+                for (const qr of questaoRespostas) {
+                    await Resposta.destroy({ where: { id: qr.resposta_id }, transaction: t });
+                }
+
+                // remove as associações de respostas
+                await QuestaoResposta.destroy({
+                    where: { questao_id: id }, transaction: t
+                });
+
+                // remove a questão
+                await questao.destroy({ transaction: t });
+            });
 
             return res.status(200).json({ mensagem: 'Questão deletada com sucesso!' });
         } catch (error) {
@@ -101,92 +122,176 @@ module.exports = {
         }
     },
 
-    // Atualizar uma questão
+    // Atualiza uma questão
     async update(req, res) {
+        const { id } = req.params;
+        const {
+            enunciado,
+            tipo_resposta,
+            nivel_dificuldade,
+            arquivos,
+            assuntos,
+            subassuntos,
+            respostas
+        } = req.body;
+
         try {
-            const { id } = req.params;
-            const { enunciado, dificuldade, materia_id, assunto_id } = req.body;
             const questao = await Questao.findByPk(id);
 
             if (!questao) {
                 return res.status(404).json({ erro: 'Questão não encontrada' });
             }
 
-            await questao.update({ enunciado, dificuldade, materia_id, assunto_id });
+            await sequelize.transaction(async (t) => {
 
-            return res.status(200).json(questao);
+                await questao.update({
+                    enunciado,
+                    tipo_resposta,
+                    nivel_dificuldade
+                }, { transaction: t });
+
+                // atualiza os arquivos
+                if (arquivos && Array.isArray(arquivos)) {
+                    await QuestaoArquivo.destroy({ where: { questao_id: id }, transaction: t });
+                    for (const arq of arquivos) {
+                        const novoArquivo = await Arquivo.create({
+                            nome: arq.nome || '',
+                            hash: arq.hash,
+                            tamanho: arq.tamanho
+                        }, { transaction: t });
+
+                        await QuestaoArquivo.create({
+                            ordem: arq.ordem || 1,
+                            questao_id: id,
+                            arquivo_id: novoArquivo.id
+                        }, { transaction: t });
+                    }
+                }
+
+                // atualiza os assuntos
+                if (assuntos && Array.isArray(assuntos)) {
+                    await questao.setAssuntos(assuntos, { transaction: t });
+                }
+
+                // atualiza os subassuntos
+                if (subassuntos && Array.isArray(subassuntos)) {
+                    await questao.setSubassuntos(subassuntos, { transaction: t });
+                }
+
+                // atualiza as respostas
+                if (respostas && Array.isArray(respostas)) {
+                    // remove as respostas antigas
+                    const questaoRespostas = await QuestaoResposta.findAll({ where: { questao_id: id }, transaction: t });
+                    for (const qr of questaoRespostas) {
+                        await Resposta.destroy({ where: { id: qr.resposta_id }, transaction: t });
+                    }
+                    await QuestaoResposta.destroy({ where: { questao_id: id }, transaction: t });
+
+                    // adiciona as novas
+                    for (const r of respostas) {
+                        // cria novas respostas
+                        const novaResposta = await Resposta.create({
+                            texto: r.texto,
+                            tipo_resposta: r.tipo_resposta
+                        }, { transaction: t });
+
+                        // cria relação com a questão
+                        await QuestaoResposta.create({
+                            correta: r.correta || false,
+                            nivel_dificuldade: r.nivel_dificuldade || nivel_dificuldade,
+                            questao_id: id,
+                            resposta_id: novaResposta.id
+                        }, { transaction: t });
+                    }
+                }
+            });
+
+            return res.status(200).json({ mensagem: "Questão atualizada com sucesso", questao });
         } catch (error) {
             return res.status(500).json({ erro: 'Erro ao atualizar a questão', detalhes: error.message });
         }
     },
 
-    // Buscar questões aleatórias 
-    async selectRandomQuestions(questoes, quantidade) {
-        if (quantidade >= questoes.length) {
-            return questoes; // Se o usuário quer mais do que temos, retorna tudo
-        }
-
-        // Embaralha a lista e pega apenas a quantidade desejada
-        const questoesAleatorias = questoes
-            .sort(() => Math.random() - 0.5)
-            .slice(0, quantidade);
-
-        return questoesAleatorias;
-    },
-
-    async searchQuestions(req, res) {
+    // Busca questões aleatórias 
+    async selectRandom(req, res) {
         try {
-            const { materia_id, assunto_id, subassunto_id, nivel_dificuldade, tipo_resposta, comImagens, quantidade } = req.query;
-
-            // Filtrar questões com os critérios escolhidos
-            const questoesFiltradas = await filtrateQuestions({
-                materia_id,
-                assunto_id,
-                subassunto_id,
-                nivel_dificuldade,
-                tipo_resposta,
-                comImagens: comImagens === 'true'
-            });
-
-            // Selecionar questões aleatórias
-            const questoesSelecionadas = selectRandomQuestions(questoesFiltradas, parseInt(quantidade, 10));
-
-            res.status(200).json(questoesSelecionadas);
+            const filtros = req.body;
+            const questoes = await questaoService.selectRandomQuestions(filtros);
+            res.status(200).json(questoes);
         } catch (error) {
-            res.status(500).json({ erro: 'Erro ao buscar questões', detalhes: error.message });
+            console.error("Erro ao selecionar questões aleatórias:", error);
+            res.status(500).json({ erro: "Erro ao buscar questões aleatórias" });
         }
     },
 
-    async getQuestionsWithAnswers(req, res) {
+    // Busca todas as questões sem respostas
+    async getAll(req, res) {
+        try {
+            const questoes = await Questao.findAll();
+
+            return res.status(200).json(questoes);
+        } catch (error) {
+            return res.status(500).json({ erro: 'Erro ao buscar questões', detalhes: error.message });
+        }
+    },
+
+    // Busca todas as questões com respostas
+    async getAllWithAnswers(req, res) {
         try {
             const questoes = await Questao.findAll({
+                attributes: ['id', 'enunciado', 'tipo_resposta', 'nivel_dificuldade'], 
                 include: [{
                     model: Resposta,
-                    as: "respostas", // Alias correto, conforme definido no modelo
-                    through: { attributes: ["correta", "nivel_dificuldade"] } // Atributos da tabela intermediária
+                    as: "respostas",
+                    attributes: ['id', 'texto', 'tipo_resposta'], 
+                    through: {
+                        attributes: ['correta']
+                    }
                 }]
-            });
-    
+            });            
+
             return res.status(200).json(questoes);
         } catch (error) {
             return res.status(500).json({ erro: "Erro ao buscar questões com respostas", detalhes: error.message });
         }
     },
 
-    // Buscar todas as questões
-    async getAll(req, res) {
+    // Busca todas as respostas de uma questão
+    async getByIdWithAnswers(req, res) {
+        const questao_id = req.params.id;
+
         try {
-            const questoes = await Questao.findAll({
+            const questao = await Questao.findByPk(questao_id, {
+                attributes: ['id', 'enunciado', 'tipo_resposta', 'nivel_dificuldade'], 
                 include: [{
                     model: Resposta,
                     as: "respostas",
-                    through: { attributes: ["correta", "nivel_dificuldade"] }
+                    attributes: ['id', 'texto', 'tipo_resposta'], 
+                    through: {
+                        attributes: ['correta']
+                    }
                 }]
             });
 
-            return res.status(200).json(questoes);
+            if (!questao) {
+                return res.status(404).json({ mensagem: 'Questão não encontrada' });
+            }
+
+            res.json({
+                questao_id: questao.id,
+                enunciado: questao.enunciado,
+                tipo_resposta: questao.tipo_resposta,
+                nivel_dificuldade: questao.nivel_dificuldade,
+                respostas: questao.respostas.map(resposta => ({
+                    id: resposta.id,
+                    texto: resposta.texto,
+                    correta: resposta.QuestaoResposta.correta,
+                }))
+            });
+
         } catch (error) {
-            return res.status(500).json({ erro: 'Erro ao buscar questões', detalhes: error.message });
+            console.error("Erro ao buscar respostas da questão:", error);
+            res.status(500).json({ erro: 'Erro ao buscar respostas' });
         }
     }
 };
