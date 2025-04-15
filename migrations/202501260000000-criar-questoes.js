@@ -12,6 +12,10 @@ module.exports = {
       type: DataTypes.STRING,
       allowNull: false,
     },
+    nivel_dificuldade: {
+      type: DataTypes.ENUM('facil', 'medio', 'dificil'),
+      allowNull: false
+    },
     tipo_resposta: {
       type: DataTypes.ENUM('discursiva', 'objetiva', 'multipla_escolha', 'v_ou_f'),
       allowNull: false,
