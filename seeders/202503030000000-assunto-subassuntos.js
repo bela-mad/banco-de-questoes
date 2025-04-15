@@ -10,12 +10,12 @@ module.exports = {
         },
         {
             assunto_id: 1,
-            subassunto_id: 1,
+            subassunto_id: 2,
             created_at: new Date(),
             updated_at: new Date()
         },
         {
-            assunto_id: 1,
+            assunto_id: 2,
             subassunto_id: 1,
             created_at: new Date(),
             updated_at: new Date()
