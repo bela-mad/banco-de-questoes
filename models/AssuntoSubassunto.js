@@ -9,7 +9,7 @@ module.exports = (sequelize, DataTypes) => {
         primaryKey: true,
       },
       assunto_id: {
-        type: DataTypes.INTEGER,
+        type: DataTypes.BIGINT,
         allowNull: false,
         references: {
           model: "assuntos",
@@ -19,8 +19,8 @@ module.exports = (sequelize, DataTypes) => {
         onDelete: "CASCADE",
       },
       subassunto_id: {
-        type: DataTypes.INTEGER,
-        allowNull: true,
+        type: DataTypes.BIGINT,
+        allowNull: false,
         references: {
           model: "subassuntos",
           key: "id",

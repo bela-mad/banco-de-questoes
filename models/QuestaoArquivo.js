@@ -13,7 +13,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false
       },
       questao_id: {
-        type: DataTypes.INTEGER,
+        type: DataTypes.BIGINT,
         allowNull: false,
         references: {
           model: "questoes",
@@ -23,7 +23,7 @@ module.exports = (sequelize, DataTypes) => {
         onDelete: "CASCADE",
       },
       arquivo_id: {
-        type: DataTypes.INTEGER,
+        type: DataTypes.BIGINT,
         allowNull: false,
         references: {
           model: "arquivos",

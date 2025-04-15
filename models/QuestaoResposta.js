@@ -12,12 +12,8 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.BOOLEAN,
         allowNull: false
       },
-      nivel_dificuldade: {
-        type: DataTypes.ENUM('facil', 'medio', 'dificil'),
-        allowNull: false
-      },
       questao_id: {
-        type: DataTypes.INTEGER,
+        type: DataTypes.BIGINT,
         allowNull: false,
         references: {
           model: "questoes",
@@ -27,7 +23,7 @@ module.exports = (sequelize, DataTypes) => {
         onDelete: "CASCADE",
       },
       resposta_id: {
-        type: DataTypes.INTEGER,
+        type: DataTypes.BIGINT,
         allowNull: false,
         references: {
           model: "respostas",
