@@ -8,6 +8,10 @@ module.exports = {
       allowNull: false,
       primaryKey: true,
     },
+    correta: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+    },
     questao_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
@@ -27,14 +31,6 @@ module.exports = {
       },
       onUpdate: 'CASCADE',
       onDelete: 'CASCADE',
-    },
-    correta: {
-      type: DataTypes.BOOLEAN,
-      allowNull: false,
-    },
-    nivel_dificuldade: {
-      type: DataTypes.ENUM('facil', 'medio', 'dificil'),
-      allowNull: false,
     },
     created_at: {
       allowNull: false,
