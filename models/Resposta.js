@@ -8,10 +8,6 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
         primaryKey: true
       },
-      texto: {
-        type: DataTypes.TEXT,
-        allowNull: false
-      },
       tipo_resposta: {
         type: DataTypes.ENUM('discursiva', 'objetiva', 'multipla_escolha', 'v_ou_f'),
         allowNull: false
@@ -25,6 +21,12 @@ module.exports = (sequelize, DataTypes) => {
   );
 
   Resposta.associate = (models) => {
+    // Relacionamento entre Resposta e ConteudoResposta
+    Resposta.belongsToMany(models.ConteudoResposta, {
+      foreignKey: "resposta_id",
+      as: "conteudos_respostas",
+    });
+
     // Relacionamento entre Resposta e Questao
     Resposta.belongsToMany(models.Questao, {
       through: models.QuestaoResposta,

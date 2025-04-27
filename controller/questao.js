@@ -239,16 +239,16 @@ module.exports = {
     async getAllWithAnswers(req, res) {
         try {
             const questoes = await Questao.findAll({
-                attributes: ['id', 'enunciado', 'tipo_resposta', 'nivel_dificuldade'], 
+                attributes: ['id', 'enunciado', 'tipo_resposta', 'nivel_dificuldade'],
                 include: [{
                     model: Resposta,
                     as: "respostas",
-                    attributes: ['id', 'texto', 'tipo_resposta'], 
+                    attributes: ['id', 'texto', 'tipo_resposta'],
                     through: {
                         attributes: ['correta']
                     }
                 }]
-            });            
+            });
 
             return res.status(200).json(questoes);
         } catch (error) {
@@ -262,11 +262,11 @@ module.exports = {
 
         try {
             const questao = await Questao.findByPk(questao_id, {
-                attributes: ['id', 'enunciado', 'tipo_resposta', 'nivel_dificuldade'], 
+                attributes: ['id', 'enunciado', 'tipo_resposta', 'nivel_dificuldade'],
                 include: [{
                     model: Resposta,
                     as: "respostas",
-                    attributes: ['id', 'texto', 'tipo_resposta'], 
+                    attributes: ['id', 'texto', 'tipo_resposta'],
                     through: {
                         attributes: ['correta']
                     }

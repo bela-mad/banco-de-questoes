@@ -8,10 +8,6 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
         primaryKey: true
       },
-      enunciado: {
-        type: DataTypes.STRING,
-        allowNull: false
-      },
       nivel_dificuldade: {
         type: DataTypes.ENUM('facil', 'medio', 'dificil'),
         allowNull: false
@@ -30,20 +26,18 @@ module.exports = (sequelize, DataTypes) => {
 
   // Relacionamentos entre outras tabelas
   Questao.associate = (models) => {
-    // Relacionamento Questao e Arquivo
-    Questao.belongsToMany(models.Arquivo, {
-      through: models.QuestaoArquivo,
-      foreignKey: "questao_id",
-      otherKey: "arquivo_id",
-      as: "arquivos",
-    });
-
     // Relacionamento Questao e Assunto
     Questao.belongsToMany(models.Assunto, {
       through: models.QuestaoAssunto,
       foreignKey: "questao_id",
       otherKey: "assunto_id",
       as: "assuntos",
+    });
+
+    // Relacionamento Questao e ConteudoQuestao
+    Questao.belongsToMany(models.ConteudoQuestao, {
+      foreignKey: "questao_id",
+      as: "conteudos_questoes",
     });
 
     // Relacionamento Questao e Resposta

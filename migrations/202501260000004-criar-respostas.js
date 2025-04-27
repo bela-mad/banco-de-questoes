@@ -8,10 +8,6 @@ module.exports = {
       allowNull: false,
       primaryKey: true,
     },
-    texto: {
-      type: DataTypes.TEXT,
-      allowNull: false,
-    },
     tipo_resposta: {
       type: DataTypes.ENUM('discursiva', 'objetiva', 'multipla_escolha', 'v_ou_f'),
       allowNull: false,

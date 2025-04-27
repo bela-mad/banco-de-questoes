@@ -5,24 +5,24 @@ module.exports = {
     async associate(req, res) {
         const { questao_id, resposta_id } = req.params;
         const { correta } = req.body;
-    
+
         try {
             const questao = await Questao.findByPk(questao_id);
             const resposta = await Resposta.findByPk(resposta_id);
-    
+
             if (!questao || !resposta) {
                 return res.status(404).json({ erro: 'Questão ou Resposta não encontrado' });
             }
-    
+
             // Verifica se a associação já existe
             const existente = await QuestaoResposta.findOne({
                 where: { questao_id, resposta_id }
             });
-    
+
             if (existente) {
                 return res.status(400).json({ erro: 'Essa associação já existe' });
             }
-    
+
             // Cria a associação
             await QuestaoResposta.create({
                 questao_id,
@@ -31,7 +31,7 @@ module.exports = {
             });
 
             res.status(201).json({ mensagem: 'Associação criada com sucesso' });
-    
+
         } catch (error) {
             res.status(500).json({ erro: 'Erro ao associar resposta à questão', detalhes: error.message });
         }
@@ -40,26 +40,26 @@ module.exports = {
     // Desassocia uma questão de uma resposta
     async dissociate(req, res) {
         const { questao_id, resposta_id } = req.params;
-    
+
         try {
             const questao = await Questao.findByPk(questao_id);
             const resposta = await Resposta.findByPk(resposta_id);
-    
+
             if (!questao || !resposta) {
                 return res.status(404).json({ erro: 'Questão ou Resposta não encontrado' });
             }
-    
+
             const existente = await QuestaoResposta.findOne({
                 where: { questao_id, resposta_id }
             });
-    
+
             if (!existente) {
                 return res.status(404).json({ erro: 'Associação não encontrada' });
             }
-    
+
             await questao.removeResposta(resposta);
             res.status(200).json({ mensagem: 'Resposta desassociada da questão' });
-    
+
         } catch (error) {
             res.status(500).json({ erro: 'Erro ao desassociar resposta da questão', detalhes: error.message });
         }
@@ -110,5 +110,5 @@ module.exports = {
         } catch (error) {
             res.status(500).json({ erro: 'Erro ao listar associações', detalhes: error.message });
         }
-    }  
+    }
 };

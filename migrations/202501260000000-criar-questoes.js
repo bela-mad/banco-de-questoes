@@ -8,10 +8,6 @@ module.exports = {
       allowNull: false,
       primaryKey: true,
     },
-    enunciado: {
-      type: DataTypes.STRING,
-      allowNull: false,
-    },
     nivel_dificuldade: {
       type: DataTypes.ENUM('facil', 'medio', 'dificil'),
       allowNull: false

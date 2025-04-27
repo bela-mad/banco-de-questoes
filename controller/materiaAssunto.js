@@ -10,7 +10,7 @@ module.exports = {
             const materia = await Materia.findByPk(materia_id);
             const assunto = await Assunto.findByPk(assunto_id);
 
-            if(!materia || !assunto) {
+            if (!materia || !assunto) {
                 return res.status(404).json({ erro: 'Matéria ou Assunto não encontrado' });
             }
 
@@ -40,7 +40,7 @@ module.exports = {
             const materia = await Materia.findByPk(materia_id);
             const assunto = await Assunto.findByPk(assunto_id);
 
-            if(!materia || !assunto) {
+            if (!materia || !assunto) {
                 return res.status(404).json({ erro: 'Matéria ou Assunto não encontrado' });
             }
 
@@ -55,7 +55,7 @@ module.exports = {
 
             await materia.removeAssunto(assunto);
             res.status(200).json({ mensagem: 'Assunto desassociado da matéria' });
-        
+
         } catch (error) {
             res.status(500).json({ erro: 'Erro ao desassociar assunto da matéria', detalhes: error.message });
         }
