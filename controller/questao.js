@@ -1,14 +1,13 @@
-const { Questao, Arquivo, QuestaoResposta, QuestaoArquivo, Resposta, sequelize } = require('../models');
+const { Questao, QuestaoResposta, ConteudoQuestao, ConteudoResposta, Resposta, sequelize } = require('../models');
 const questaoService = require('../services/questaoService');
 
 module.exports = {
     // Cria uma nova questão
     async create(req, res) {
         const {
-            enunciado,
             tipo_resposta,
             nivel_dificuldade,
-            arquivos,
+            conteudos,
             assuntos,
             subassuntos,
             respostas
@@ -17,24 +16,22 @@ module.exports = {
         try {
             const novaQuestao = await sequelize.transaction(async (t) => {
                 const questao = await Questao.create({
-                    enunciado,
                     tipo_resposta,
                     nivel_dificuldade,
                 }, { transaction: t });
 
-                // Verifica e associa arquivo (se existir)
-                if (arquivos && Array.isArray(arquivos)) {
-                    for (const arq of arquivos) {
-                        const novoArquivo = await Arquivo.create({
-                            nome: arq.nome || '',
-                            hash: arq.hash,
-                            tamanho: arq.tamanho
-                        }, { transaction: t });
-
-                        await QuestaoArquivo.create({
-                            ordem: arq.ordem || 1,
+                // Cria os conteúdos da questão (texto e imagens)
+                if (conteudos && Array.isArray(conteudos)) {
+                    for (const conteudo of conteudos) {
+                        await ConteudoQuestao.create({
                             questao_id: questao.id,
-                            arquivo_id: novoArquivo.id
+                            tipo_conteudo: conteudo.tipo_conteudo,
+                            texto: conteudo.texto || null,
+                            descricao: conteudo.descricao || null,
+                            caminho: conteudo.caminho || null,
+                            hash: conteudo.hash || null,
+                            tamanho: conteudo.tamanho || null,
+                            ordem: conteudo.ordem
                         }, { transaction: t });
                     }
                 }
@@ -49,11 +46,10 @@ module.exports = {
                     await questao.setSubassuntos(subassuntos, { transaction: t });
                 }
 
-                // Cria respostas e associa via QuestaoResposta (se existirem)
+                // Cria respostas e associa via QuestaoResposta e ConteudoResposta (se existirem) 
                 if (respostas && Array.isArray(respostas)) {
                     for (const r of respostas) {
                         const resposta = await Resposta.create({
-                            texto: r.texto,
                             tipo_resposta: r.tipo_resposta
                         }, { transaction: t });
 
@@ -62,6 +58,21 @@ module.exports = {
                             questao_id: questao.id,
                             resposta_id: resposta.id
                         }, { transaction: t });
+
+                        if (r.conteudos && Array.isArray(r.conteudos)) {
+                            for (const conteudo of r.conteudos) {
+                                await ConteudoResposta.create({
+                                    resposta_id: resposta.id,
+                                    tipo_conteudo: conteudo.tipo_conteudo,
+                                    texto: conteudo.texto || null,
+                                    descricao: conteudo.descricao || null,
+                                    caminho: conteudo.caminho || null,
+                                    hash: conteudo.hash || null,
+                                    tamanho: conteudo.tamanho || null,
+                                    ordem: conteudo.ordem
+                                }, { transaction: t });
+                            }
+                        }
                     }
                 }
 
@@ -71,7 +82,7 @@ module.exports = {
             res.status(201).json({ mensagem: "Questão criada com sucesso", questao: novaQuestao });
 
         } catch (error) {
-            console.error("Erro ao criar questão:", error.message);
+            console.error(error.message);
             res.status(500).json({ erro: "Erro ao criar questão" });
         }
     },
@@ -88,31 +99,44 @@ module.exports = {
             }
 
             await sequelize.transaction(async (t) => {
-                // remove arquivos que estão associados
-                await QuestaoArquivo.destroy({
-                    where: { questao_id: id }, transaction: t
+
+                // Remove conteúdos da questão
+                await ConteudoQuestao.destroy({
+                    where: { questao_id: id },
+                    transaction: t
                 });
 
-                // remove associações de assuntos
+                // Remove associações de assuntos
                 await questao.setAssuntos([], { transaction: t });
 
-                // remove associações de subassuntos
+                // Remove associações de subassuntos
                 await questao.setSubassuntos([], { transaction: t });
 
-                // remove respostas vinculadas
+                // Remove respostas vinculadas
                 const questaoRespostas = await QuestaoResposta.findAll({
-                    where: { questao_id: id }, transaction: t
+                    where: { questao_id: id },
+                    transaction: t
                 });
+
                 for (const qr of questaoRespostas) {
-                    await Resposta.destroy({ where: { id: qr.resposta_id }, transaction: t });
+                    await ConteudoResposta.destroy({
+                        where: { resposta_id: qr.resposta_id },
+                        transaction: t
+                    });
+
+                    await Resposta.destroy({
+                        where: { id: qr.resposta_id },
+                        transaction: t
+                    });
                 }
 
-                // remove as associações de respostas
+                // Remove as associações de respostas
                 await QuestaoResposta.destroy({
-                    where: { questao_id: id }, transaction: t
+                    where: { questao_id: id },
+                    transaction: t
                 });
 
-                // remove a questão
+                // Por fim, remove a questão
                 await questao.destroy({ transaction: t });
             });
 
@@ -126,10 +150,9 @@ module.exports = {
     async update(req, res) {
         const { id } = req.params;
         const {
-            enunciado,
             tipo_resposta,
             nivel_dificuldade,
-            arquivos,
+            conteudos,
             assuntos,
             subassuntos,
             respostas
@@ -143,62 +166,92 @@ module.exports = {
             }
 
             await sequelize.transaction(async (t) => {
-
                 await questao.update({
-                    enunciado,
                     tipo_resposta,
                     nivel_dificuldade
                 }, { transaction: t });
 
-                // atualiza os arquivos
-                if (arquivos && Array.isArray(arquivos)) {
-                    await QuestaoArquivo.destroy({ where: { questao_id: id }, transaction: t });
-                    for (const arq of arquivos) {
-                        const novoArquivo = await Arquivo.create({
-                            nome: arq.nome || '',
-                            hash: arq.hash,
-                            tamanho: arq.tamanho
-                        }, { transaction: t });
+                // Atualiza conteúdos da questão
+                if (conteudos && Array.isArray(conteudos)) {
+                    // Remove conteúdos antigos
+                    await ConteudoQuestao.destroy({
+                        where: { questao_id: id },
+                        transaction: t
+                    });
 
-                        await QuestaoArquivo.create({
-                            ordem: arq.ordem || 1,
+                    // Cria novos conteúdos
+                    for (const c of conteudos) {
+                        await ConteudoQuestao.create({
                             questao_id: id,
-                            arquivo_id: novoArquivo.id
+                            tipo_conteudo: c.tipo_conteudo,
+                            texto: c.texto || null,
+                            descricao: c.descricao || null,
+                            caminho: c.caminho || null,
+                            hash: c.hash || null,
+                            tamanho: c.tamanho || null,
+                            ordem: c.ordem
                         }, { transaction: t });
                     }
                 }
 
-                // atualiza os assuntos
+                // Atualiza os assuntos
                 if (assuntos && Array.isArray(assuntos)) {
                     await questao.setAssuntos(assuntos, { transaction: t });
                 }
 
-                // atualiza os subassuntos
+                // Atualiza os subassuntos
                 if (subassuntos && Array.isArray(subassuntos)) {
                     await questao.setSubassuntos(subassuntos, { transaction: t });
                 }
 
-                // atualiza as respostas
+                // Atualiza as respostas
                 if (respostas && Array.isArray(respostas)) {
-                    // remove as respostas antigas
-                    const questaoRespostas = await QuestaoResposta.findAll({ where: { questao_id: id }, transaction: t });
-                    for (const qr of questaoRespostas) {
-                        await Resposta.destroy({ where: { id: qr.resposta_id }, transaction: t });
-                    }
-                    await QuestaoResposta.destroy({ where: { questao_id: id }, transaction: t });
+                    // Remove respostas antigas
+                    const questaoRespostas = await QuestaoResposta.findAll({
+                        where: { questao_id: id },
+                        transaction: t
+                    });
 
-                    // adiciona as novas
+                    for (const qr of questaoRespostas) {
+                        await ConteudoResposta.destroy({
+                            where: { resposta_id: qr.resposta_id },
+                            transaction: t
+                        });
+
+                        await Resposta.destroy({
+                            where: { id: qr.resposta_id },
+                            transaction: t
+                        });
+                    }
+
+                    await QuestaoResposta.destroy({
+                        where: { questao_id: id },
+                        transaction: t
+                    });
+
+                    // Cria novas respostas
                     for (const r of respostas) {
-                        // cria novas respostas
                         const novaResposta = await Resposta.create({
-                            texto: r.texto,
                             tipo_resposta: r.tipo_resposta
                         }, { transaction: t });
 
-                        // cria relação com a questão
+                        if (r.conteudos && Array.isArray(r.conteudos)) {
+                            for (const cr of r.conteudos) {
+                                await ConteudoResposta.create({
+                                    resposta_id: novaResposta.id,
+                                    tipo_conteudo: cr.tipo_conteudo,
+                                    texto: cr.texto || null,
+                                    descricao: cr.descricao || null,
+                                    caminho: cr.caminho || null,
+                                    hash: cr.hash || null,
+                                    tamanho: cr.tamanho || null,
+                                    ordem: cr.ordem
+                                }, { transaction: t });
+                            }
+                        }
+
                         await QuestaoResposta.create({
                             correta: r.correta || false,
-                            nivel_dificuldade: r.nivel_dificuldade || nivel_dificuldade,
                             questao_id: id,
                             resposta_id: novaResposta.id
                         }, { transaction: t });
@@ -206,7 +259,7 @@ module.exports = {
                 }
             });
 
-            return res.status(200).json({ mensagem: "Questão atualizada com sucesso", questao });
+            return res.status(200).json({ mensagem: "Questão atualizada com sucesso!", questao });
         } catch (error) {
             return res.status(500).json({ erro: 'Erro ao atualizar a questão', detalhes: error.message });
         }
@@ -227,11 +280,23 @@ module.exports = {
     // Busca todas as questões sem respostas
     async getAll(req, res) {
         try {
-            const questoes = await Questao.findAll();
+            const questoes = await Questao.findAll({
+                attributes: ['id', 'tipo_resposta', 'nivel_dificuldade'],
+                include: [
+                    {
+                        model: ConteudoQuestao,
+                        as: "conteudos_questoes",
+                        attributes: ['id', 'tipo_conteudo', 'texto', 'descricao', 'caminho', 'hash', 'tamanho', 'ordem'],
+                        separate: true,
+                        order: [['ordem', 'ASC']]
+                    }
+                ]
+            });
 
             return res.status(200).json(questoes);
         } catch (error) {
-            return res.status(500).json({ erro: 'Erro ao buscar questões', detalhes: error.message });
+            console.error(error.message);
+            return res.status(500).json({ erro: "Erro ao buscar questões", detalhes: error.message });
         }
     },
 
@@ -239,19 +304,38 @@ module.exports = {
     async getAllWithAnswers(req, res) {
         try {
             const questoes = await Questao.findAll({
-                attributes: ['id', 'enunciado', 'tipo_resposta', 'nivel_dificuldade'],
-                include: [{
-                    model: Resposta,
-                    as: "respostas",
-                    attributes: ['id', 'texto', 'tipo_resposta'],
-                    through: {
-                        attributes: ['correta']
+                attributes: ['id', 'tipo_resposta', 'nivel_dificuldade'],
+                include: [
+                    {
+                        model: ConteudoQuestao,
+                        as: "conteudos_questoes",
+                        attributes: ['id', 'tipo_conteudo', 'texto', 'descricao', 'caminho', 'hash', 'tamanho', 'ordem'],
+                        separate: true,
+                        order: [['ordem', 'ASC']]
+                    },
+                    {
+                        model: Resposta,
+                        as: "respostas",
+                        attributes: ['id', 'tipo_resposta'],
+                        through: {
+                            attributes: ['correta']
+                        },
+                        include: [
+                            {
+                                model: ConteudoResposta,
+                                as: "conteudos_respostas",
+                                attributes: ['id', 'tipo_conteudo', 'texto', 'descricao', 'caminho', 'hash', 'tamanho', 'ordem'],
+                                separate: true,
+                                order: [['ordem', 'ASC']]
+                            }
+                        ]
                     }
-                }]
+                ]
             });
 
             return res.status(200).json(questoes);
         } catch (error) {
+            console.error(error.message);
             return res.status(500).json({ erro: "Erro ao buscar questões com respostas", detalhes: error.message });
         }
     },
@@ -262,15 +346,32 @@ module.exports = {
 
         try {
             const questao = await Questao.findByPk(questao_id, {
-                attributes: ['id', 'enunciado', 'tipo_resposta', 'nivel_dificuldade'],
-                include: [{
-                    model: Resposta,
-                    as: "respostas",
-                    attributes: ['id', 'texto', 'tipo_resposta'],
-                    through: {
-                        attributes: ['correta']
-                    }
-                }]
+                attributes: ['id', 'tipo_resposta', 'nivel_dificuldade'],
+                include: [
+                    {
+                        model: ConteudoQuestao,
+                        as: "conteudos_questoes",
+                        attributes: ['id', 'tipo_conteudo', 'texto', 'descricao', 'caminho', 'hash', 'tamanho', 'ordem'],
+                        separate: true,
+                        order: [['ordem', 'ASC']]
+                    },
+                    {
+                        model: Resposta,
+                        as: "respostas",
+                        attributes: ['id', 'tipo_resposta'],
+                        through: {
+                            attributes: ['correta']
+                        },
+                        include: [
+                            {
+                                model: ConteudoResposta,
+                                as: "conteudos_respostas",
+                                attributes: ['id', 'tipo_conteudo', 'texto', 'descricao', 'caminho', 'hash', 'tamanho', 'ordem'],
+                                separate: true,
+                                order: [['ordem', 'ASC']]
+                            }
+                        ]
+                    }]
             });
 
             if (!questao) {
@@ -279,19 +380,38 @@ module.exports = {
 
             res.json({
                 questao_id: questao.id,
-                enunciado: questao.enunciado,
                 tipo_resposta: questao.tipo_resposta,
                 nivel_dificuldade: questao.nivel_dificuldade,
+                conteudos: questao.conteudos_questoes.map(conteudo => ({
+                    id: conteudo.id,
+                    tipo_conteudo: conteudo.tipo_conteudo,
+                    texto: conteudo.texto,
+                    descricao: conteudo.descricao,
+                    caminho: conteudo.caminho,
+                    hash: conteudo.hash,
+                    tamanho: conteudo.tamanho,
+                    ordem: conteudo.ordem
+                })),
                 respostas: questao.respostas.map(resposta => ({
                     id: resposta.id,
-                    texto: resposta.texto,
+                    tipo_resposta: resposta.tipo_resposta,
                     correta: resposta.QuestaoResposta.correta,
+                    conteudos: resposta.conteudos_respostas.map(conteudo => ({
+                        id: conteudo.id,
+                        tipo_conteudo: conteudo.tipo_conteudo,
+                        texto: conteudo.texto,
+                        descricao: conteudo.descricao,
+                        caminho: conteudo.caminho,
+                        hash: conteudo.hash,
+                        tamanho: conteudo.tamanho,
+                        ordem: conteudo.ordem
+                    }))
                 }))
             });
 
         } catch (error) {
-            console.error("Erro ao buscar respostas da questão:", error);
-            res.status(500).json({ erro: 'Erro ao buscar respostas' });
+            console.error(error.message);
+            res.status(500).json({ erro: 'Erro ao buscar questões com respostas' });
         }
     }
 };

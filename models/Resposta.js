@@ -22,7 +22,7 @@ module.exports = (sequelize, DataTypes) => {
 
   Resposta.associate = (models) => {
     // Relacionamento entre Resposta e ConteudoResposta
-    Resposta.belongsToMany(models.ConteudoResposta, {
+    Resposta.hasMany(models.ConteudoResposta, {
       foreignKey: "resposta_id",
       as: "conteudos_respostas",
     });

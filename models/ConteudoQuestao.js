@@ -39,7 +39,7 @@ module.exports = (sequelize, DataTypes) => {
           allowNull: true, // Para "imagem"
         },
         tamanho: {
-          type: DataTypes.INTEGER,
+          type: DataTypes.BIGINT,
           allowNull: true, // Para "imagem"
         },
         ordem: {

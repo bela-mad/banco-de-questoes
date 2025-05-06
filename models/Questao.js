@@ -35,7 +35,7 @@ module.exports = (sequelize, DataTypes) => {
     });
 
     // Relacionamento Questao e ConteudoQuestao
-    Questao.belongsToMany(models.ConteudoQuestao, {
+    Questao.hasMany(models.ConteudoQuestao, {
       foreignKey: "questao_id",
       as: "conteudos_questoes",
     });
