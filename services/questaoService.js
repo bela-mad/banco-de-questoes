@@ -1,4 +1,4 @@
-const { Questao, Assunto, Subassunto, Arquivo, Resposta, Materia, Sequelize } = require('../models');
+const { Questao, ConteudoQuestao, ConteudoResposta, Resposta, Assunto, Subassunto, Materia, Sequelize, Op } = require('../models');
 
 async function selectRandomQuestions(filters) {
     const {
@@ -8,6 +8,7 @@ async function selectRandomQuestions(filters) {
         tipo_resposta,
         nivel_dificuldade,
         comImagem,
+        comGabarito,
         quantidade
     } = filters;
 
@@ -17,67 +18,69 @@ async function selectRandomQuestions(filters) {
     if (tipo_resposta) where.tipo_resposta = tipo_resposta;
     if (nivel_dificuldade) where.nivel_dificuldade = nivel_dificuldade;
 
-    // Filtro por Assuntos
-    if (assuntos && assuntos.length > 0) {
-        include.push({
-            model: Assunto,
-            as: "assuntos",
-            where: { id: assuntos },
-            through: { attributes: [] },
-            required: true
-        });
-    } else {
-        include.push({
-            model: Assunto,
-            as: "assuntos",
-            through: { attributes: [] },
-            required: false
-        });
+    // Conteúdos da questão (enunciado)
+    include.push({
+        model: ConteudoQuestao,
+        as: "conteudos_questoes",
+        required: false, 
+        attributes: ['id', 'tipo_conteudo', 'texto', 'descricao', 'caminho', 'hash', 'tamanho', 'ordem'],
+        order: [['ordem', 'ASC']]
+    });
+
+    // Nesse caso, são filtradas as questões que não possuem algum conteúdo do tipo imagem no seu enunciado
+    if (comImagem === false) {
+        where['$conteudos_questoes.tipo_conteudo$'] = { [Op.ne]: 'imagem' };
     }
 
-    // Filtro por Subassuntos
-    if (subassuntos && subassuntos.length > 0) {
-        include.push({
-            model: Subassunto,
-            where: { id: subassuntos },
-            as: "subassuntos",
-            through: { attributes: [] },
-            required: true
-        });
+    // Assuntos e matérias
+    const assuntoInclude = {
+        model: Assunto,
+        as: "assuntos",
+        through: { attributes: [] },
+        required: !!(assuntos?.length || materias?.length)
+    };
+
+    if (assuntos?.length) {
+        assuntoInclude.where = { id: assuntos };
     }
 
-    // Filtro por Matérias (dentro de Assuntos)
-    if (materias && materias.length > 0) {
-        include.push = [{
-            model: Assunto,
-            as: "assuntos",
+    if (materias?.length) {
+        assuntoInclude.include = [{
+            model: Materia,
+            as: "materias",
+            where: { id: materias },
             through: { attributes: [] },
-            required: true,
-            include: [{
-                model: Materia,
-                as: "materias",
-                where: { id: materias },
-                through: { attributes: [] },
-                required: true
-            }]
+            required: true
         }];
     }
 
-    // Arquivos
-    include.push({
-        model: Arquivo,
-        as: "arquivos",
-        through: { attributes: ['ordem'] },
-        required: comImagem === true
-    });
+    include.push(assuntoInclude);
 
-    // Respostas
-    include.push({
-        model: Resposta,
-        as: "respostas",
-        through: { attributes: ['correta'] },
-        required: false
-    });
+    // Subassuntos
+    if (subassuntos?.length) {
+        include.push({
+            model: Subassunto,
+            as: "subassuntos",
+            where: { id: subassuntos },
+            through: { attributes: [] },
+            required: true
+        });
+    }
+
+    // Respostas e conteúdos das respostas
+    if (comGabarito === true) {
+        include.push({
+            model: Resposta,
+            as: "respostas",
+            through: { attributes: ['correta'] },
+            include: [
+                {
+                    model: ConteudoResposta,
+                    as: "conteudos_respostas"
+                }
+            ]
+        });
+    }
 
     const questoes = await Questao.findAll({
         where,

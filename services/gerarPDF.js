@@ -5,11 +5,11 @@ const path = require('path');
 function gerarPDF(questoes, nomeArquivo = 'lista_questoes.pdf') {
   const doc = new PDFDocument();
   const filePath = path.join(__dirname, '..', 'temp', nomeArquivo);
-  const logoPath = path.join(__dirname, '..', 'public', 'imagens', 'logo-uesc.png');
   const cmuRegular = path.join(__dirname, '..', 'fonts', 'cmunrm.ttf');
   const cmuBold = path.join(__dirname, '..', 'fonts', 'cmunbx.ttf');
   const cmuItalic = path.join(__dirname, '..', 'fonts', 'cmunti.ttf');
 
+  // Registro das fontes
   doc.registerFont('CMU-Regular', cmuRegular);
   doc.registerFont('CMU-Bold', cmuBold);
   doc.registerFont('CMU-Italic', cmuItalic);
@@ -17,57 +17,84 @@ function gerarPDF(questoes, nomeArquivo = 'lista_questoes.pdf') {
   const stream = fs.createWriteStream(filePath);
   doc.pipe(stream);
 
-  // CABEÇALHO DA LISTA
+  doc.font("CMU-Regular");
 
-  doc.moveTo(50, 30).lineTo(560, 30).stroke();
-  doc.moveTo(560, 30).lineTo(560, 140).stroke();
-  doc.moveTo(50, 140).lineTo(560, 140).stroke();
-  doc.moveTo(50, 30).lineTo(50, 140).stroke();
+  // Nome da lista
+  doc.fontSize(18).moveTo(50, 30).font("CMU-Bold").text('Lista de Questões', { align: 'center', underline: true });
+  doc.moveDown();
 
-  // Logo 
-  doc.image(logoPath, 75, 40, { width: 70 });
-
-  // Informações do cabeçalho
-  doc.font("CMU-Bold")
-    .fontSize(16)
-    .text("Universidade Estadual de Santa Cruz", 140, 50, { align: "center" });
-
-  doc.font("CMU-Regular")
-    .fontSize(12)
-    .text("Departamento de Engenharias e Computação", 140, 80, { align: "center" });
-
-  doc.text("Banco de Questões para Computação", 140, 105, { align: "center" });
+  // Avisos
+  doc.fontSize(13).font(cmuBold).text('Avisos:', { align: 'left' });
+  doc.moveDown(0.25);
+  doc.fontSize(13).font(cmuItalic).text('     - A lista foi gerada no site Banco de Questões para Computação da UESC;', { align: 'left' });
+  doc.moveDown(0.25);
+  doc.fontSize(13).font(cmuItalic).text('     - Caso tenha solicitado, o gabarito da lista estará na última página;', { align: 'left' });
+  doc.moveDown(0.25);
 
   // Espaço antes de começar o conteúdo
-  doc.moveDown(3);
+  doc.moveDown(1);
   doc.x = doc.page.margins.left;
 
-  doc.fontSize(18).text('Lista de Questões', { align: 'center' });
+  // Parte de questões
+  questoes.forEach((questao, index) => {
+    doc.fontSize(12).font("CMU-Bold").text(`${index + 1}. `, { continued: true });
+
+    doc.font("CMU-Regular");
+    if (Array.isArray(questao.conteudos_questoes)) {
+      questao.conteudos_questoes
+        .sort((a, b) => a.ordem - b.ordem)
+        .forEach((item) => {
+          if (item.tipo_conteudo === 'texto' && item.texto) {
+            doc.text(item.texto, { align: 'justify' }).moveDown(0.5);
+          } else if (item.tipo_conteudo === 'imagem' && item.caminho) {
+            const imagePath = path.join(__dirname, item.caminho);
+            if (fs.existsSync(imagePath)) {
+              try {
+                doc.image(imagePath, { fit: [300, 300], align: 'center' }).moveDown(0.5); // corrigir
+              } catch (e) {
+                doc.text(`[Erro ao carregar imagem: ${item.descricao}]`).moveDown(0.5);
+              }
+            } else {
+              doc.text(`[Imagem não encontrada: ${item.descricao}]`).moveDown(0.5);
+            }
+          }
+        });
+    } else {
+      doc.text('[Conteúdo da questão não disponível]').moveDown();
+    }
+
+  });
+
+  // Página com gabarito
+  doc.addPage();
+
+  doc.fontSize(16).text('Gabarito', { align: 'center', underline: true });
   doc.moveDown();
 
   questoes.forEach((questao, index) => {
-    doc.fontSize(12).text(`${index + 1}. ${questao.enunciado}`, {
-      align: 'justify',
-    });
-    doc.moveDown();
+    doc.fontSize(12).font("CMU-Bold").text(`${index + 1}. `, { continued: true });
 
-    // Formatação para questões objetivas
-    if (questao.tipo_resposta === 'objetiva') {
-      questao.respostas?.forEach((resposta, i) => {
-        doc.text(`${String.fromCharCode(65 + i)}) ${resposta.texto}`, {
-          align: 'justify'
-        });
+    // Parte de respostas
+    if (Array.isArray(questao.respostas) && questao.respostas.length > 0) {
+      questao.respostas.forEach((resposta) => {
+
+        if (Array.isArray(resposta.conteudos_respostas)) {
+          resposta.conteudos_respostas
+            .sort((a, b) => a.ordem - b.ordem)
+            .forEach((conteudo) => {
+              if (conteudo.tipo_conteudo === 'texto' && conteudo.texto) {
+                doc.font('CMU-Regular').text(conteudo.texto, { align: 'justify' }).moveDown(0.5);
+              } else if (conteudo.tipo_conteudo === 'imagem' && conteudo.caminho) {
+                const imagePath = path.join(__dirname, conteudo.caminho);
+                inserirImagemCentralizada(imagePath, conteudo.descricao);
+              }
+            });
+        } else {
+          doc.text('[Conteúdo da resposta não disponível]');
+        }
+        doc.moveDown();
       });
     }
-
-    // Formatação para questões discursivas
-    if (questao.tipo_resposta === 'discursiva') {
-      doc.text(`${questao.respostas?.[0]?.texto}`, {
-        align: 'justify'
-      });
-    }
-
-    doc.moveDown();
   });
 
   doc.end();
