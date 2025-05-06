@@ -3,6 +3,11 @@
 module.exports = {
     up: async (queryInterface) => queryInterface.bulkInsert('subassuntos', [
         {
+            nome: 'Prova pela contrapositiva',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
             nome: 'Prova direta',
             created_at: new Date(),
             updated_at: new Date()
@@ -13,7 +18,17 @@ module.exports = {
             updated_at: new Date()
         },
         {
-            nome: 'Erro na prova',
+            nome: 'Indução forte (PIC)',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            nome: 'Conceitos',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            nome: 'Recorrência',
             created_at: new Date(),
             updated_at: new Date()
         },

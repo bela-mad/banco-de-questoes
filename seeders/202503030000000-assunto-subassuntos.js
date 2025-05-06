@@ -16,10 +16,28 @@ module.exports = {
         },
         {
             assunto_id: 2,
-            subassunto_id: 1,
+            subassunto_id: 3,
             created_at: new Date(),
             updated_at: new Date()
         },
+        {
+            assunto_id: 2,
+            subassunto_id: 4,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            assunto_id: 3,
+            subassunto_id: 5,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            assunto_id: 3,
+            subassunto_id: 6,
+            created_at: new Date(),
+            updated_at: new Date()
+        }
     ]),
 
     down: async (queryInterface) => queryInterface.bulkDelete('assuntos_subassuntos', null, {})

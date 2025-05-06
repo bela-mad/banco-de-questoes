@@ -3,7 +3,12 @@
 module.exports = {
     up: async (queryInterface) => queryInterface.bulkInsert('assuntos', [
         {
-            nome: 'Grafos',
+            nome: 'Métodos de Demonstração',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            nome: 'Indução Matemática',
             created_at: new Date(),
             updated_at: new Date()
         },
@@ -13,12 +18,7 @@ module.exports = {
             updated_at: new Date()
         },
         {
-            nome: 'Máquinas de Turing Determinísticas e Não-determinísticas',
-            created_at: new Date(),
-            updated_at: new Date()
-        },
-        {
-            nome: 'Programação Dinâmica',
+            nome: 'Grafos',
             created_at: new Date(),
             updated_at: new Date()
         },
