@@ -2,7 +2,7 @@ const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const path = require('path');
 
-function gerarPDF(questoes, nomeArquivo = 'lista_questoes.pdf') {
+function gerarPDF(questoes, nomeArquivo = 'lista_questoes.pdf', comGabarito = false) {
   const doc = new PDFDocument();
   const filePath = path.join(__dirname, '..', 'temp', nomeArquivo);
   const cmuRegular = path.join(__dirname, '..', 'fonts', 'cmunrm.ttf');
@@ -31,7 +31,7 @@ function gerarPDF(questoes, nomeArquivo = 'lista_questoes.pdf') {
   doc.fontSize(13).font(cmuItalic).text('     - Caso tenha solicitado, o gabarito da lista estará na última página;', { align: 'left' });
   doc.moveDown(0.25);
 
-  // Espaço antes de começar o conteúdo
+  // Espaço e alinhamento antes de começar o conteúdo
   doc.moveDown(1);
   doc.x = doc.page.margins.left;
 
@@ -45,58 +45,68 @@ function gerarPDF(questoes, nomeArquivo = 'lista_questoes.pdf') {
         .sort((a, b) => a.ordem - b.ordem)
         .forEach((item) => {
           if (item.tipo_conteudo === 'texto' && item.texto) {
-            doc.text(item.texto, { align: 'justify' }).moveDown(0.5);
+            doc.text(item.texto, { align: 'justify' }).moveDown(0.7);
           } else if (item.tipo_conteudo === 'imagem' && item.caminho) {
             const imagePath = path.join(__dirname, item.caminho);
             if (fs.existsSync(imagePath)) {
               try {
-                doc.image(imagePath, { fit: [300, 300], align: 'center' }).moveDown(0.5); // corrigir
+                doc.image(imagePath, { fit: [300, 300] }); // corrigir
               } catch (e) {
-                doc.text(`[Erro ao carregar imagem: ${item.descricao}]`).moveDown(0.5);
+                doc.text(`[Erro ao carregar imagem: ${item.descricao}]`).moveDown(0.7);
               }
             } else {
-              doc.text(`[Imagem não encontrada: ${item.descricao}]`).moveDown(0.5);
+              doc.text(`[Imagem não encontrada: ${item.descricao}]`).moveDown(0.7);
             }
           }
         });
     } else {
       doc.text('[Conteúdo da questão não disponível]').moveDown();
     }
-
   });
 
-  // Página com gabarito
-  doc.addPage();
+  // Verifica se a opção de gabarito está ativada
+  if (comGabarito === true) {
 
-  doc.fontSize(16).text('Gabarito', { align: 'center', underline: true });
-  doc.moveDown();
+    // Página com gabarito
+    doc.addPage();
 
-  questoes.forEach((questao, index) => {
-    doc.fontSize(12).font("CMU-Bold").text(`${index + 1}. `, { continued: true });
+    // Título
+    doc.fontSize(16).text('Gabarito', { align: 'center', underline: true });
+    doc.moveDown();
 
-    // Parte de respostas
-    if (Array.isArray(questao.respostas) && questao.respostas.length > 0) {
-      questao.respostas.forEach((resposta) => {
+    questoes.forEach((questao, index) => {
+      doc.fontSize(12).font("CMU-Bold").text(`${index + 1}. `, { continued: true });
 
-        if (Array.isArray(resposta.conteudos_respostas)) {
-          resposta.conteudos_respostas
-            .sort((a, b) => a.ordem - b.ordem)
-            .forEach((conteudo) => {
-              if (conteudo.tipo_conteudo === 'texto' && conteudo.texto) {
-                doc.font('CMU-Regular').text(conteudo.texto, { align: 'justify' }).moveDown(0.5);
-              } else if (conteudo.tipo_conteudo === 'imagem' && conteudo.caminho) {
-                const imagePath = path.join(__dirname, conteudo.caminho);
-                inserirImagemCentralizada(imagePath, conteudo.descricao);
-              }
-            });
-        } else {
-          doc.text('[Conteúdo da resposta não disponível]');
-        }
-        doc.moveDown();
-      });
-    }
-  });
-
+      // Parte de respostas
+      if (Array.isArray(questao.respostas) && questao.respostas.length > 0) {
+        questao.respostas.forEach((resposta) => {
+          if (Array.isArray(resposta.conteudos_respostas)) {
+            resposta.conteudos_respostas
+              .sort((a, b) => a.ordem - b.ordem)
+              .forEach((conteudo) => {
+                if (conteudo.tipo_conteudo === 'texto' && conteudo.texto) {
+                  doc.font('CMU-Regular').text(conteudo.texto, { align: 'justify' }).moveDown(0.7);
+                } else if (conteudo.tipo_conteudo === 'imagem' && conteudo.caminho) {
+                  const imagePath = path.join(__dirname, conteudo.caminho);
+                  if (fs.existsSync(imagePath)) {
+                    try {
+                      doc.image(imagePath, { fit: [300, 300], align: 'center' }); // corrigir
+                    } catch (e) {
+                      doc.text(`[Erro ao carregar imagem: ${conteudo.descricao}]`).moveDown(0.7);
+                    }
+                  } else {
+                    doc.text(`[Imagem não encontrada: ${conteudo.descricao}]`).moveDown(0.7);
+                  }
+                }
+              });
+          } else {
+            doc.text('[Conteúdo da resposta não disponível]');
+          }
+          doc.moveDown();
+        });
+      }
+    });
+  }
   doc.end();
 
   return new Promise((resolve) => {
