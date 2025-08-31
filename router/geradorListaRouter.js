@@ -1,8 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const { gerarPDFLista, gerarDOCXLista } = require('../controller/geradorLista');
+const { gerarListaMultiFormato } = require('../controller/geradorLista');
 
-router.post('/gerar-pdf', gerarPDFLista);
-router.post('/gerar-docx', gerarDOCXLista);
+router.post('/', gerarListaMultiFormato);
 
 module.exports = router;
