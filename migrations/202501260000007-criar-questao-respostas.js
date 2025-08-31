@@ -8,10 +8,6 @@ module.exports = {
       allowNull: false,
       primaryKey: true,
     },
-    correta: {
-      type: DataTypes.BOOLEAN,
-      allowNull: false,
-    },
     questao_id: {
       type: DataTypes.INTEGER,
       allowNull: false,

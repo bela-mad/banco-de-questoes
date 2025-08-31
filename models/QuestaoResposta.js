@@ -8,10 +8,6 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
         primaryKey: true,
       },
-      correta: {
-        type: DataTypes.BOOLEAN,
-        allowNull: false
-      },
       questao_id: {
         type: DataTypes.BIGINT,
         allowNull: false,

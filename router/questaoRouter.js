@@ -4,6 +4,7 @@ const questao = require('../controller/questao');
 
 router.post('/', questao.create);
 router.post('/select-random', questao.selectRandom);
+router.post('/contagem', questao.getQuestoesCount);
 router.delete('/:id', questao.delete);
 router.put('/:id', questao.update);
 router.get('/', questao.getAll);
