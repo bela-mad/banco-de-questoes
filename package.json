@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "nodemon app.js",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node app.js"
+    "start": "nodemon app.js"
   },
   "keywords": [],
   "author": "",
@@ -18,10 +18,13 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "image-size": "^2.0.2",
+    "multer": "^2.0.2",
     "pdfkit": "^0.17.0",
     "pg": "^8.13.2",
     "pg-hstore": "^2.3.4",
-    "sequelize": "^6.37.5"
+    "sanitize-filename": "^1.6.3",
+    "sequelize": "^6.37.5",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "nodemon": "^3.1.9",
