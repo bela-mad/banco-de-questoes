@@ -1,4 +1,6 @@
-const { Questao, ConteudoQuestao, ConteudoResposta, Resposta, Assunto, Subassunto, Materia, Sequelize, Op } = require('../models');
+const { raw } = require('express');
+const { Questao, ConteudoQuestao, ConteudoResposta, Resposta, Assunto, Subassunto, Materia } = require('../models');
+const { Sequelize, Op } = require('sequelize');
 
 async function selectRandomQuestions(filters) {
     const {
@@ -7,7 +9,7 @@ async function selectRandomQuestions(filters) {
         subassuntos,
         tipo_resposta,
         nivel_dificuldade,
-        comImagem,
+        semImagem,
         comGabarito,
         quantidade
     } = filters;
@@ -18,78 +20,226 @@ async function selectRandomQuestions(filters) {
     if (tipo_resposta) where.tipo_resposta = tipo_resposta;
     if (nivel_dificuldade) where.nivel_dificuldade = nivel_dificuldade;
 
-    // Conteúdos da questão (enunciado)
+    let idsSemImagem = null;
+    if (semImagem === true || semImagem === 'true') {
+        const questoesSemImagem = await Questao.findAll({
+            attributes: ['id'],
+            include: [{
+                model: ConteudoQuestao,
+                as: 'conteudos_questoes',
+                where: { tipo_conteudo: 'imagem' },
+                required: false
+            }],
+            where: Sequelize.literal(`NOT EXISTS (
+                SELECT 1 FROM conteudos_questoes cq
+                WHERE cq.questao_id = "Questao"."id" AND cq.tipo_conteudo = 'imagem'
+            )`),
+            raw: true
+        });
+
+        idsSemImagem = questoesSemImagem.map(q => q.id);
+        if (idsSemImagem.length === 0) return [];
+        where.id = { [Op.in]: idsSemImagem };
+    }
+
+    let assuntoMateriaIds = [];
+    if (materias?.length) {
+        const assuntosRel = await Assunto.findAll({
+            include: [{
+                model: Materia,
+                as: 'materias',
+                where: { id: materias },
+                through: { attributes: [] }
+            }],
+            attributes: ['id']
+        });
+        assuntoMateriaIds = assuntosRel.map(a => a.id);
+    }
+
+    if (assuntos?.length || subassuntos?.length || assuntoMateriaIds.length > 0) {
+        const subQuery = await Questao.findAll({
+            attributes: ['id'],
+            include: [
+                {
+                    model: Assunto,
+                    as: 'assuntos',
+                    attributes: [],
+                    through: { attributes: [] },
+                    where: (assuntos?.length || assuntoMateriaIds.length > 0) ? {
+                        id: { [Op.in]: [...(assuntos || []), ...assuntoMateriaIds] }
+                    } : undefined,
+                    required: false
+                },
+                {
+                    model: Subassunto,
+                    as: 'subassuntos',
+                    attributes: [],
+                    through: { attributes: [] },
+                    where: subassuntos?.length ? { id: { [Op.in]: subassuntos } } : undefined,
+                    required: false
+                }
+            ],
+            where: {
+                [Op.or]: [
+                    assuntos?.length || assuntoMateriaIds.length > 0 ? { '$assuntos.id$': { [Op.not]: null } } : null,
+                    subassuntos?.length ? { '$subassuntos.id$': { [Op.not]: null } } : null
+                ].filter(Boolean)
+            },
+            raw: true
+        });
+
+        if (subQuery.length > 0) {
+            const idsSubQuery = subQuery.map(q => q.id);
+
+            if (where.id) {
+                const idsAtuais = where.id[Op.in] || [];
+                const intersecao = idsAtuais.filter(id => idsSubQuery.includes(id));
+                where.id = { [Op.in]: intersecao };
+            } else {
+                where.id = { [Op.in]: idsSubQuery };
+            }
+        } else {
+            return [];
+        }
+    }
+
+    const questoesIds = await Questao.findAll({
+        attributes: ['id'],
+        where,
+        order: Sequelize.literal('RANDOM()'),
+        limit: quantidade >= 20 ? 20 : quantidade,
+        raw: true
+    });
+
+    const idsSelecionados = questoesIds.map(q => q.id);
+    if (idsSelecionados.length === 0) return [];
+
     include.push({
         model: ConteudoQuestao,
         as: "conteudos_questoes",
-        required: false, 
+        required: false,
         attributes: ['id', 'tipo_conteudo', 'texto', 'descricao', 'caminho', 'hash', 'tamanho', 'ordem'],
         order: [['ordem', 'ASC']]
     });
 
-    // Nesse caso, são filtradas as questões que não possuem algum conteúdo do tipo imagem no seu enunciado
-    if (comImagem === false) {
-        where['$conteudos_questoes.tipo_conteudo$'] = { [Op.ne]: 'imagem' };
-    }
+    include.push({ model: Assunto, as: "assuntos", through: { attributes: [] }, required: false });
+    include.push({ model: Subassunto, as: "subassuntos", through: { attributes: [] }, required: false });
 
-    // Assuntos e matérias
-    const assuntoInclude = {
-        model: Assunto,
-        as: "assuntos",
-        through: { attributes: [] },
-        required: !!(assuntos?.length || materias?.length)
-    };
-
-    if (assuntos?.length) {
-        assuntoInclude.where = { id: assuntos };
-    }
-
-    if (materias?.length) {
-        assuntoInclude.include = [{
-            model: Materia,
-            as: "materias",
-            where: { id: materias },
-            through: { attributes: [] },
-            required: true
-        }];
-    }
-
-    include.push(assuntoInclude);
-
-    // Subassuntos
-    if (subassuntos?.length) {
-        include.push({
-            model: Subassunto,
-            as: "subassuntos",
-            where: { id: subassuntos },
-            through: { attributes: [] },
-            required: true
-        });
-    }
-
-    // Respostas e conteúdos das respostas
-    if (comGabarito === true) {
+    if (comGabarito === true || comGabarito === 'true') {
         include.push({
             model: Resposta,
             as: "respostas",
-            through: { attributes: ['correta'] },
-            include: [
-                {
-                    model: ConteudoResposta,
-                    as: "conteudos_respostas"
-                }
-            ]
+            required: false,
+            include: [{ model: ConteudoResposta, as: "conteudos_respostas" }]
         });
     }
 
     const questoes = await Questao.findAll({
-        where,
-        include,
-        order: Sequelize.literal('RANDOM()'),
-        limit: quantidade >= 20 ? 20 : quantidade
+        where: { id: idsSelecionados },
+        include
     });
 
     return questoes;
 }
 
-module.exports = { selectRandomQuestions };
+async function countQuestions(filters) {
+    const {
+        materias,
+        assuntos,
+        subassuntos,
+        tipo_resposta,
+        nivel_dificuldade,
+        semImagem
+    } = filters;
+
+    // Filtros básicos
+    const where = {};
+    if (tipo_resposta) where.tipo_resposta = tipo_resposta;
+    if (nivel_dificuldade) where.nivel_dificuldade = nivel_dificuldade;
+
+    // Filtro de imagens
+    if (semImagem === true || semImagem === 'true') {
+        where.id = {
+            [Op.notIn]: Sequelize.literal(`(
+                SELECT DISTINCT "questao_id"
+                FROM "conteudos_questoes"
+                WHERE "tipo_conteudo" = 'imagem'
+            )`)
+        };
+    }
+
+    // IDs de assuntos vinculados às matérias
+    let assuntoMateriaIds = [];
+    if (materias?.length) {
+        const assuntosRel = await Assunto.findAll({
+            include: [{
+                model: Materia,
+                as: 'materias',
+                where: { id: materias },
+                through: { attributes: [] }
+            }],
+            attributes: ['id']
+        });
+        assuntoMateriaIds = assuntosRel.map(a => a.id);
+    }
+
+    // Subquery para questões que atendem aos critérios de assuntos/subassuntos
+    if (assuntos?.length || subassuntos?.length || assuntoMateriaIds.length > 0) {
+        const subQuery = await Questao.findAll({
+            attributes: ['id'],
+            include: [
+                {
+                    model: Assunto,
+                    as: 'assuntos',
+                    attributes: [],
+                    through: { attributes: [] },
+                    where: (assuntos?.length || assuntoMateriaIds.length > 0) ? {
+                        id: {
+                            [Op.in]: [...(assuntos || []), ...assuntoMateriaIds]
+                        }
+                    } : undefined,
+                    required: false
+                },
+                {
+                    model: Subassunto,
+                    as: 'subassuntos',
+                    attributes: [],
+                    through: { attributes: [] },
+                    where: subassuntos?.length ? {
+                        id: {
+                            [Op.in]: subassuntos
+                        }
+                    } : undefined,
+                    required: false
+                }
+            ],
+            where: {
+                [Op.or]: [
+                    assuntos?.length || assuntoMateriaIds.length > 0 ? { '$assuntos.id$': { [Op.not]: null } } : null,
+                    subassuntos?.length ? { '$subassuntos.id$': { [Op.not]: null } } : null
+                ].filter(Boolean)
+            },
+            raw: true
+        });
+
+        if (subQuery.length > 0) {
+            where.id = {
+                ...(where.id || {}),
+                [Op.in]: subQuery.map(q => q.id)
+            };
+        } else {
+            // Se não encontrou nenhuma questão com os filtros de assunto/subassunto
+            return 0;
+        }
+    }
+
+    // Contagem final
+    const total = await Questao.count({
+        where,
+        distinct: true
+    });
+
+    return total;
+}
+
+module.exports = { selectRandomQuestions, countQuestions };
