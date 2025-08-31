@@ -4,7 +4,6 @@ module.exports = {
     // Associa uma questão a uma resposta
     async associate(req, res) {
         const { questao_id, resposta_id } = req.params;
-        const { correta } = req.body;
 
         try {
             const questao = await Questao.findByPk(questao_id);
@@ -27,7 +26,6 @@ module.exports = {
             await QuestaoResposta.create({
                 questao_id,
                 resposta_id,
-                correta: correta || false
             });
 
             res.status(201).json({ mensagem: 'Associação criada com sucesso' });
@@ -75,7 +73,7 @@ module.exports = {
                     model: Resposta,
                     as: "respostas",
                     attributes: ['id', 'texto', 'tipo_resposta'],
-                    through: { attributes: ['correta'] }
+                    // through: { attributes: ['correta'] }
                 }
             });
 
@@ -88,7 +86,6 @@ module.exports = {
                     id: resp.id,
                     texto: resp.texto,
                     tipo_resposta: resp.tipo_resposta,
-                    correta: resp.QuestaoResposta.correta
                 }))
             };
 

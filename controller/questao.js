@@ -54,7 +54,6 @@ module.exports = {
                         }, { transaction: t });
 
                         await QuestaoResposta.create({
-                            correta: r.correta || false,
                             questao_id: questao.id,
                             resposta_id: resposta.id
                         }, { transaction: t });
@@ -251,7 +250,6 @@ module.exports = {
                         }
 
                         await QuestaoResposta.create({
-                            correta: r.correta || false,
                             questao_id: id,
                             resposta_id: novaResposta.id
                         }, { transaction: t });
@@ -270,6 +268,8 @@ module.exports = {
         try {
             const filtros = req.body;
             const questoes = await questaoService.selectRandomQuestions(filtros);
+            console.log(JSON.stringify(questoes, null, 2));
+
             res.status(200).json(questoes);
         } catch (error) {
             console.error("Erro ao selecionar questões aleatórias:", error);
@@ -317,9 +317,9 @@ module.exports = {
                         model: Resposta,
                         as: "respostas",
                         attributes: ['id', 'tipo_resposta'],
-                        through: {
-                            attributes: ['correta']
-                        },
+                        // through: {
+                        //     attributes: ['correta']
+                        // },
                         include: [
                             {
                                 model: ConteudoResposta,
@@ -359,9 +359,9 @@ module.exports = {
                         model: Resposta,
                         as: "respostas",
                         attributes: ['id', 'tipo_resposta'],
-                        through: {
-                            attributes: ['correta']
-                        },
+                        // through: {
+                        //     attributes: ['correta']
+                        // },
                         include: [
                             {
                                 model: ConteudoResposta,
@@ -395,7 +395,6 @@ module.exports = {
                 respostas: questao.respostas.map(resposta => ({
                     id: resposta.id,
                     tipo_resposta: resposta.tipo_resposta,
-                    correta: resposta.QuestaoResposta.correta,
                     conteudos: resposta.conteudos_respostas.map(conteudo => ({
                         id: conteudo.id,
                         tipo_conteudo: conteudo.tipo_conteudo,
@@ -412,6 +411,19 @@ module.exports = {
         } catch (error) {
             console.error(error.message);
             res.status(500).json({ erro: 'Erro ao buscar questões com respostas' });
+        }
+    },
+
+    async getQuestoesCount(req, res) {
+        try {
+            const total = await questaoService.countQuestions(req.body);
+            res.json({ total });
+        } catch (error) {
+            console.error('Erro ao contar questões:', error);
+            res.status(500).json({
+                error: 'Erro ao contar questões',
+                details: error.message
+            });
         }
     }
 };
