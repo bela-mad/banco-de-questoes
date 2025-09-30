@@ -6,7 +6,7 @@ const { sequelize } = require("./models");
 
 const app = express();
 app.use(express.json());
-app.use(cors({ origin: "http://localhost:5173" }));
+app.use(cors({ origin: "*" }));
 const PORT = process.env.PORT || 3000;
 
 // app.use('/imagens', express.static(path.join(__dirname, 'public/imagens'), {
@@ -44,7 +44,7 @@ app.use('/questoes', questaoRoutes);
 app.use('/questao-assunto', questaoAssuntoRoutes);
 app.use('/questao-resposta', questaoRespostaRoutes);
 app.use('/questao-subassunto', questaoSubassuntoRoutes);
-app.use('/respostas', respostaRoutes); 
+app.use('/respostas', respostaRoutes);
 app.use('/subassuntos', subassuntoRoutes);
 app.use('/gera-lista', geradorRoutes);
 
