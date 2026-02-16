@@ -8,6 +8,10 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
         primaryKey: true
       },
+      fonte: {
+        type: DataTypes.STRING,
+        allowNull: true
+      },
       nivel_dificuldade: {
         type: DataTypes.ENUM('facil', 'medio', 'dificil'),
         allowNull: false

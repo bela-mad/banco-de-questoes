@@ -7,6 +7,7 @@ module.exports = {
         const {
             tipo_resposta,
             nivel_dificuldade,
+            fonte,
             conteudos,
             assuntos,
             subassuntos,
@@ -18,6 +19,7 @@ module.exports = {
                 const questao = await Questao.create({
                     tipo_resposta,
                     nivel_dificuldade,
+                    fonte: fonte || null,
                 }, { transaction: t });
 
                 // Cria os conteúdos da questão (texto e imagens)
@@ -151,6 +153,7 @@ module.exports = {
         const {
             tipo_resposta,
             nivel_dificuldade,
+            fonte,
             conteudos,
             assuntos,
             subassuntos,
@@ -167,7 +170,8 @@ module.exports = {
             await sequelize.transaction(async (t) => {
                 await questao.update({
                     tipo_resposta,
-                    nivel_dificuldade
+                    nivel_dificuldade,
+                    fonte: fonte || null
                 }, { transaction: t });
 
                 // Atualiza conteúdos da questão
@@ -268,7 +272,7 @@ module.exports = {
         try {
             const filtros = req.body;
             const questoes = await questaoService.selectRandomQuestions(filtros);
-            console.log(JSON.stringify(questoes, null, 2));
+            // console.log(JSON.stringify(questoes, null, 2));
 
             res.status(200).json(questoes);
         } catch (error) {
@@ -281,7 +285,7 @@ module.exports = {
     async getAll(req, res) {
         try {
             const questoes = await Questao.findAll({
-                attributes: ['id', 'tipo_resposta', 'nivel_dificuldade'],
+                attributes: ['id', 'tipo_resposta', 'nivel_dificuldade', 'fonte'],
                 include: [
                     {
                         model: ConteudoQuestao,
@@ -304,7 +308,7 @@ module.exports = {
     async getAllWithAnswers(req, res) {
         try {
             const questoes = await Questao.findAll({
-                attributes: ['id', 'tipo_resposta', 'nivel_dificuldade'],
+                attributes: ['id', 'tipo_resposta', 'nivel_dificuldade', 'fonte'],
                 include: [
                     {
                         model: ConteudoQuestao,
@@ -346,7 +350,7 @@ module.exports = {
 
         try {
             const questao = await Questao.findByPk(questao_id, {
-                attributes: ['id', 'tipo_resposta', 'nivel_dificuldade'],
+                attributes: ['id', 'tipo_resposta', 'nivel_dificuldade', 'fonte'],
                 include: [
                     {
                         model: ConteudoQuestao,
@@ -382,6 +386,7 @@ module.exports = {
                 questao_id: questao.id,
                 tipo_resposta: questao.tipo_resposta,
                 nivel_dificuldade: questao.nivel_dificuldade,
+                fonte: questao.fonte,
                 conteudos: questao.conteudos_questoes.map(conteudo => ({
                     id: conteudo.id,
                     tipo_conteudo: conteudo.tipo_conteudo,
