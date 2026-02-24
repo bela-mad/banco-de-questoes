@@ -10,13 +10,20 @@ module.exports = (sequelize, DataTypes) => {
       },
       tipo_resposta: {
         type: DataTypes.ENUM('discursiva', 'objetiva', 'multipla_escolha', 'v_ou_f'),
-        allowNull: false
+        allowNull: false,
+        validate: {
+          isIn: {
+            args: [['discursiva', 'objetiva', 'multipla_escolha', 'v_ou_f']],
+            msg: "Tipo de resposta inválido."
+          }
+        }
       }
     },
     {
       tableName: "respostas",
       timestamps: true,
       underscored: true,
+      paranoid: true,
     }
   );
 
@@ -25,6 +32,7 @@ module.exports = (sequelize, DataTypes) => {
     Resposta.hasMany(models.ConteudoResposta, {
       foreignKey: "resposta_id",
       as: "conteudos_respostas",
+      onDelete: "CASCADE",
     });
 
     // Relacionamento entre Resposta e Questao
@@ -33,7 +41,8 @@ module.exports = (sequelize, DataTypes) => {
       foreignKey: "resposta_id",
       otherKey: "questao_id",
       as: "questoes",
-    });    
+      onDelete: "CASCADE",
+    });
   };
 
   return Resposta;

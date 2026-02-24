@@ -17,6 +17,9 @@ module.exports = (sequelize, DataTypes) => {
         },
         onUpdate: "CASCADE",
         onDelete: "CASCADE",
+        validate: {
+          notNull: { msg: "O ID do assunto é obrigatório." }
+        }
       },
       subassunto_id: {
         type: DataTypes.BIGINT,
@@ -27,6 +30,9 @@ module.exports = (sequelize, DataTypes) => {
         },
         onUpdate: "CASCADE",
         onDelete: "CASCADE",
+        validate: {
+          notNull: { msg: "O ID do subassunto é obrigatório." }
+        }
       },
     },
     {

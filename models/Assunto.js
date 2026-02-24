@@ -11,13 +11,28 @@ module.exports = (sequelize, DataTypes) => {
       nome: {
         type: DataTypes.STRING,
         allowNull: false,
+        validate: {
+          notEmpty: { msg: "O nome do assunto não pode ser vazio." },
+          len: {
+            args: [2, 255],
+            msg: "O nome do assunto deve ter entre 2 e 255 caracteres."
+          }
+        },
       },
     },
     {
       tableName: "assuntos",
       timestamps: true,
       underscored: true,
-    }
+      paranoid: true,
+      hooks: {
+        beforeValidate: (assunto) => {
+          if (assunto.nome && typeof assunto.nome === "string") {
+            assunto.nome = assunto.nome.trim();
+          }
+        },
+      },
+    },
   );
 
   // Relacionamentos entre outras tabelas
@@ -28,6 +43,7 @@ module.exports = (sequelize, DataTypes) => {
       foreignKey: "assunto_id",
       otherKey: "materia_id",
       as: "materias",
+      onDelete: "CASCADE",
     });
 
     // Relacionamento entre Assunto e Questao
@@ -36,6 +52,7 @@ module.exports = (sequelize, DataTypes) => {
       foreignKey: "assunto_id",
       otherKey: "questao_id",
       as: "questoes",
+      onDelete: "CASCADE",
     });
 
     // Relacionamento entre Assunto e Subassunto
@@ -44,6 +61,7 @@ module.exports = (sequelize, DataTypes) => {
       foreignKey: "assunto_id",
       otherKey: "subassunto_id",
       as: "subassuntos",
+      onDelete: "CASCADE",
     });
   };
 

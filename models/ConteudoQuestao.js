@@ -1,67 +1,85 @@
 module.exports = (sequelize, DataTypes) => {
-    const ConteudoQuestao = sequelize.define(
-      "ConteudoQuestao",
-      {
-        id: {
-          type: DataTypes.BIGINT,
-          autoIncrement: true,
-          allowNull: false,
-          primaryKey: true,
+  const ConteudoQuestao = sequelize.define(
+    "ConteudoQuestao",
+    {
+      id: {
+        type: DataTypes.BIGINT,
+        autoIncrement: true,
+        allowNull: false,
+        primaryKey: true,
+      },
+      questao_id: {
+        type: DataTypes.BIGINT,
+        allowNull: false,
+        references: {
+          model: "questoes",
+          key: "id",
         },
-        questao_id: {
-          type: DataTypes.BIGINT,
-          allowNull: false,
-          references: {
-            model: "questoes",
-            key: "id",
-          },
-          onUpdate: "CASCADE",
-          onDelete: "CASCADE",
-        },
-        tipo_conteudo: {
-          type: DataTypes.ENUM("texto", "imagem"),
-          allowNull: false,
-        },
-        texto: {
-          type: DataTypes.TEXT,
-          allowNull: true, // Para "texto"
-        },
-        descricao: {
-          type: DataTypes.STRING,
-          allowNull: true, // Para "imagem"
-        },
-        caminho: {
-          type: DataTypes.STRING,
-          allowNull: true, // Para "imagem"
-        },
-        hash: {
-          type: DataTypes.STRING,
-          allowNull: true, // Para "imagem"
-        },
-        tamanho: {
-          type: DataTypes.BIGINT,
-          allowNull: true, // Para "imagem"
-        },
-        ordem: {
-          type: DataTypes.INTEGER,
-          allowNull: false,
+        onUpdate: "CASCADE",
+        onDelete: "CASCADE",
+        validate: {
+          notNull: { msg: "O ID da questão é obrigatório." }
+        }
+      },
+      tipo_conteudo: {
+        type: DataTypes.ENUM("texto", "imagem"),
+        allowNull: false,
+        validate: {
+          isIn: {
+            args: [["texto", "imagem"]],
+            msg: "O tipo de conteúdo deve ser 'texto' ou 'imagem'."
+          }
+        }
+      },
+      texto: {
+        type: DataTypes.TEXT,
+        allowNull: true, // Para "texto"
+      },
+      descricao: {
+        type: DataTypes.STRING,
+        allowNull: true, // Para "imagem"
+      },
+      caminho: {
+        type: DataTypes.STRING,
+        allowNull: true, // Para "imagem"
+      },
+      hash: {
+        type: DataTypes.STRING,
+        allowNull: true, // Para "imagem"
+      },
+      tamanho: {
+        type: DataTypes.BIGINT,
+        allowNull: true, // Para "imagem"
+      },
+      ordem: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        validate: {
+          min: { args: [0], msg: "A ordem não pode ser negativa." }
+        }
+      },
+    },
+    {
+      tableName: "conteudos_questoes",
+      timestamps: true,
+      underscored: true,
+      hooks: {
+        beforeValidate: (conteudo) => {
+          if (conteudo.texto && typeof conteudo.texto === 'string') {
+            conteudo.texto = conteudo.texto.trim();
+          }
         },
       },
-      {
-        tableName: "conteudos_questoes",
-        timestamps: true,
-        underscored: true,
-      }
-    );
-  
-    // Relacionamento entre Conteúdo Questão e Questão
-    ConteudoQuestao.associate = (models) => {
-      ConteudoQuestao.belongsTo(models.Questao, {
-        foreignKey: "questao_id",
-        as: "questoes",
-      });
-    };
-  
-    return ConteudoQuestao;
+    }
+  );
+
+  // Relacionamento entre Conteúdo Questão e Questão
+  ConteudoQuestao.associate = (models) => {
+    ConteudoQuestao.belongsTo(models.Questao, {
+      foreignKey: "questao_id",
+      as: "questoes",
+    });
   };
-  
+
+  return ConteudoQuestao;
+};

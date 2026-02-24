@@ -6,26 +6,49 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.BIGINT,
         autoIncrement: true,
         allowNull: false,
-        primaryKey: true
+        primaryKey: true,
       },
       fonte: {
         type: DataTypes.STRING,
-        allowNull: true
+        allowNull: true,
+        validate: {
+          notEmpty: { msg: "A fonte não pode ser uma string vazia." },
+        },
       },
       nivel_dificuldade: {
-        type: DataTypes.ENUM('facil', 'medio', 'dificil'),
-        allowNull: false
+        type: DataTypes.ENUM("facil", "medio", "dificil"),
+        allowNull: false,
+        validate: {
+          isIn: {
+            args: [["facil", "medio", "dificil"]],
+            msg: "Nível de dificuldade inválido.",
+          },
+        },
       },
       tipo_resposta: {
-        type: DataTypes.ENUM('discursiva', 'objetiva', 'multipla_escolha', 'v_ou_f'),
-        allowNull: false
-      }
+        type: DataTypes.ENUM("discursiva", "objetiva", "multipla_escolha", "v_ou_f"),
+        allowNull: false,
+        validate: {
+          isIn: {
+            args: [["discursiva", "objetiva", "multipla_escolha", "v_ou_f"]],
+            msg: "Tipo de resposta inválido.",
+          },
+        },
+      },
     },
     {
       tableName: "questoes",
       timestamps: true,
       underscored: true,
-    }
+      paranoid: true,
+      hooks: {
+        beforeValidate: (questao) => {
+          if (questao.fonte && typeof questao.fonte === "string") {
+            questao.fonte = questao.fonte.trim();
+          }
+        },
+      },
+    },
   );
 
   // Relacionamentos entre outras tabelas
@@ -36,12 +59,14 @@ module.exports = (sequelize, DataTypes) => {
       foreignKey: "questao_id",
       otherKey: "assunto_id",
       as: "assuntos",
+      onDelete: "CASCADE",
     });
 
     // Relacionamento Questao e ConteudoQuestao
     Questao.hasMany(models.ConteudoQuestao, {
       foreignKey: "questao_id",
       as: "conteudos_questoes",
+      onDelete: "CASCADE",
     });
 
     // Relacionamento Questao e Resposta
@@ -50,7 +75,8 @@ module.exports = (sequelize, DataTypes) => {
       foreignKey: "questao_id",
       otherKey: "resposta_id",
       as: "respostas",
-    });    
+      onDelete: "CASCADE",
+    });
 
     // Relacionamento Questao e Subassunto
     Questao.belongsToMany(models.Subassunto, {
@@ -58,6 +84,7 @@ module.exports = (sequelize, DataTypes) => {
       foreignKey: "questao_id",
       otherKey: "subassunto_id",
       as: "subassuntos",
+      onDelete: "CASCADE",
     });
   };
 
