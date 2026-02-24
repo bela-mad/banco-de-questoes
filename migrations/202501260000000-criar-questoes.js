@@ -3,10 +3,14 @@
 module.exports = {
   up: async (queryInterface, DataTypes) => queryInterface.createTable('questoes', {
     id: {
-      type: DataTypes.INTEGER,
+      type: DataTypes.BIGINT,
       autoIncrement: true,
       allowNull: false,
       primaryKey: true,
+    },
+    fonte: {
+      type: DataTypes.STRING,
+      allowNull: true,
     },
     nivel_dificuldade: {
       type: DataTypes.ENUM('facil', 'medio', 'dificil'),
@@ -19,10 +23,12 @@ module.exports = {
     created_at: {
       allowNull: false,
       type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
     },
     updated_at: {
       allowNull: false,
       type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
     },
     deleted_at: {
       allowNull: true,
@@ -30,5 +36,9 @@ module.exports = {
     },
   }),
 
-  down: async (queryInterface) => queryInterface.dropTable('questoes'),
+  down: async (queryInterface) => {
+    await queryInterface.dropTable('questoes');
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_questoes_nivel_dificuldade";');
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_questoes_tipo_resposta";');
+  },
 };

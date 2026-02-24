@@ -39,7 +39,7 @@ module.exports = {
       allowNull: true, // Para "imagem"
     },
     tamanho: {
-      type: DataTypes.INTEGER,
+      type: DataTypes.BIGINT,
       allowNull: true, // Para "imagem"
     },
     ordem: {
@@ -49,10 +49,12 @@ module.exports = {
     created_at: {
       allowNull: false,
       type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
     },
     updated_at: {
       allowNull: false,
       type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
     },
     deleted_at: {
       allowNull: true,
@@ -60,5 +62,8 @@ module.exports = {
     },
   }),
 
-  down: async (queryInterface) => queryInterface.dropTable('conteudos_questoes'),
+  down: async (queryInterface) => {
+    await queryInterface.dropTable('conteudos_questoes');
+    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_conteudos_questoes_tipo_conteudo";');
+  },
 };
