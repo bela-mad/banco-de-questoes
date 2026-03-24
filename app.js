@@ -4,6 +4,7 @@ const path = require('path');
 const express = require("express");
 const helmet = require("helmet");
 const { sequelize } = require("./models");
+const { iniciarVerificacaoAutomatica } = require('./services/limpezaTemp');
 
 const app = express();
 app.use(helmet());
@@ -54,7 +55,11 @@ app.get("/", (req, res) => {
 
 // Sincronização do banco e inicialização do servidor
 sequelize.sync().then(() => {
+  
+  // Inicia verificação automática de limpeza de arquivos temporários
+  // Mitiga CWE-770: Allocation of Resources Without Limits or Throttling
+  iniciarVerificacaoAutomatica(30 * 60 * 1000); // 30 minutos
+  
   app.listen(PORT, () => {
-    // console.log(`\nServidor rodando em http://localhost:${PORT}`);
   });
 });

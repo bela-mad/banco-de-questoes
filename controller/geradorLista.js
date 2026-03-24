@@ -4,64 +4,161 @@ const fs = require('fs');
 const path = require('path');
 const sanitize = require('sanitize-filename');
 
+const FORMATOS_SUPORTADOS = {
+  pdf: { gerar: gerarPDF, contentType: 'application/pdf' },
+  docx: { gerar: gerarDOCX, contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }
+};
+
+const LIMITE_MAX_QUESTOES = 30;
+const TIMEOUT_GERACAO = 30000; // 30 segundos de timeout
+const TEMPO_MINIMO_ENTRE_REQUISICOES_MS = 2000; // 2 segundos entre requisições do mesmo usuário
+
+// Cache para rastrear última requisição por IP (proteção contra abuso)
+const ultimasRequisicoes = new Map();
+
+/**
+ * Valida se há intervalo mínimo entre requisições do mesmo usuário
+ * Previne ataque de abusos em rate limit
+ */
+function validarIntervaloRequisicao(ip) {
+  const agora = Date.now();
+  const ultimaRequisicao = ultimasRequisicoes.get(ip) || 0;
+  const diferenca = agora - ultimaRequisicao;
+
+  if (diferenca < TEMPO_MINIMO_ENTRE_REQUISICOES_MS) {
+    return false;
+  }
+
+  ultimasRequisicoes.set(ip, agora);
+  return true;
+}
+
+/**
+ * Envoltório para executar função com timeout
+ */
+function executarComTimeout(promise, timeout) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('Operação expirou. Tente novamente.')), timeout)
+    )
+  ]);
+}
+
 async function gerarListaMultiFormato(req, res) {
   try {
-    let { comGabarito, nomeLista, questoes, formatos, quantidade } = req.body;
-    if (!formatos || !Array.isArray(formatos) || formatos.length === 0) {
-      return res.status(400).json({ error: 'Nenhum formato selecionado.' });
+    // Validação de intervalo mínimo entre requisições
+    const clientIp = req.ip || req.connection.remoteAddress;
+    if (!validarIntervaloRequisicao(clientIp)) {
+      return res.status(429).json({ 
+        error: 'Requisições muito frequentes. Aguarde alguns segundos...' 
+      });
     }
-    if (!questoes || !Array.isArray(questoes) || questoes.length === 0) {
+
+    let { comGabarito, nomeLista, questoes, formatos, quantidade } = req.body;
+
+    // Validações rigorosas de entrada (CWE-770)
+    if (!Array.isArray(formatos) || formatos.length === 0) {
+      return res.status(400).json({ error: 'Selecione ao menos um formato válido.' });
+    }
+
+    if (!Array.isArray(questoes) || questoes.length === 0) {
       return res.status(400).json({ error: 'Nenhuma questão selecionada.' });
     }
+
+    // Validar que não há excesso de formatos
+    if (formatos.length > 2) {
+      return res.status(400).json({ error: 'Máximo de 2 formatos por requisição.' });
+    }
+
+    // Validar que todos os formatos são suportados
+    const formatosValidos = formatos.every(f => f in FORMATOS_SUPORTADOS);
+    if (!formatosValidos) {
+      return res.status(400).json({ error: 'Um ou mais formatos inválidos.' });
+    }
+
+    // Sanitizar nome da lista
     nomeLista = sanitize(nomeLista || 'Lista_de_Exercicios');
-    if (!quantidade) quantidade = questoes.length;
-    const questoesSelecionadas = questoes.slice(0, quantidade);
-
-    // Se for só um formato, envia o arquivo diretamente
-    if (formatos.length === 1) {
-      if (formatos[0] === 'pdf') {
-        const arquivoPDF = await gerarPDF(questoesSelecionadas, nomeLista, comGabarito);
-        if (fs.existsSync(arquivoPDF)) {
-          res.setHeader('Content-Type', 'application/pdf');
-          res.setHeader('Content-Disposition', `attachment; filename="${nomeLista}.pdf"`);
-          return fs.createReadStream(arquivoPDF).pipe(res);
-        }
-      }
-      if (formatos[0] === 'docx') {
-        const arquivoDOCX = await gerarDOCX(questoesSelecionadas, nomeLista, comGabarito);
-        if (fs.existsSync(arquivoDOCX)) {
-          res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-          res.setHeader('Content-Disposition', `attachment; filename="${nomeLista}.docx"`);
-          return fs.createReadStream(arquivoDOCX).pipe(res);
-        }
-      }
-      return res.status(404).json({ error: 'Arquivo não gerado.' });
+    
+    // Validar tamanho do nome
+    if (nomeLista.length > 100) {
+      nomeLista = nomeLista.substring(0, 100);
     }
 
-    // Se for mais de um formato, envia as URLs
+    // Validar quantidade de questões
+    const qntdValidada = Math.min(
+      Math.max(1, parseInt(quantidade) || questoes.length),
+      questoes.length,
+      LIMITE_MAX_QUESTOES
+    );
+
+    const questoesSelecionadas = questoes.slice(0, qntdValidada);
+
+    const arquivosProcessados = {};
+
+    // Processar cada formato com timeout
+    for (const formato of formatos) {
+      const config = FORMATOS_SUPORTADOS[formato];
+      if (!config) continue;
+
+      try {
+        const caminho = await executarComTimeout(
+          config.gerar(questoesSelecionadas, nomeLista, comGabarito),
+          TIMEOUT_GERACAO
+        );
+
+        if (caminho && fs.existsSync(caminho)) {
+          arquivosProcessados[formato] = {
+            caminho,
+            contentType: config.contentType
+          };
+        }
+      } catch (err) {
+        console.error(`[ERRO_GERACAO_${formato.toUpperCase()}]:`, err.message);
+        // Continua para o próximo formato se um falhar
+      }
+    }
+
+    if (Object.keys(arquivosProcessados).length === 0) {
+      return res.status(500).json({ error: 'Erro ao gerar os arquivos. Tente novamente.' });
+    }
+
+    // Se for apenas um formato, faz o envio por Stream
+    if (formatos.length === 1 && arquivosProcessados[formatos[0]]) {
+      const formato = formatos[0];
+      const { caminho, contentType } = arquivosProcessados[formato];
+
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Content-Disposition', `attachment; filename="${nomeLista}.${formato}"`);
+
+      // Usar stream para economizar memória
+      const stream = fs.createReadStream(caminho);
+      stream.on('error', (err) => {
+        console.error('[ERRO_STREAM]:', err);
+        if (!res.headersSent) {
+          res.status(500).json({ error: 'Erro ao transmitir arquivo.' });
+        }
+      });
+
+      return stream.pipe(res);
+    }
+
+    // Se forem múltiplos formatos, faz o envio de URLs para download separado
     const downloadUrls = {};
-    if (formatos.includes('pdf')) {
-      const arquivoPDF = await gerarPDF(questoesSelecionadas, nomeLista, comGabarito);
-      if (fs.existsSync(arquivoPDF)) {
-        downloadUrls.pdf = `/downloads/${path.basename(arquivoPDF)}`;
-      }
-    }
-    if (formatos.includes('docx')) {
-      const arquivoDOCX = await gerarDOCX(questoesSelecionadas, nomeLista, comGabarito);
-      if (fs.existsSync(arquivoDOCX)) {
-        downloadUrls.docx = `/downloads/${path.basename(arquivoDOCX)}`;
-      }
-    }
-    if (Object.keys(downloadUrls).length === 0) {
-      return res.status(404).json({ error: 'Nenhum arquivo gerado.' });
-    }
-    res.json({ downloadUrls });
+    Object.entries(arquivosProcessados).forEach(([ext, info]) => {
+      downloadUrls[ext] = `/downloads/${path.basename(info.caminho)}`;
+    });
+
+    return res.json({ 
+      success: true,
+      message: 'Arquivos gerados com sucesso',
+      downloadUrls 
+    });
+
   } catch (err) {
-    console.error('Erro ao gerar lista:', err);
-    res.status(500).json({ error: 'Erro ao gerar lista.' });
+    console.error('[ERRO_GERADOR_LISTA]:', err);
+    return res.status(500).json({ error: 'Erro interno no processamento da lista.' });
   }
 }
 
-module.exports = {
-  gerarListaMultiFormato
-};
+module.exports = { gerarListaMultiFormato };
