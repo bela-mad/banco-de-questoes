@@ -25,8 +25,8 @@ async function importarQuestoes() {
                 // Conteúdos da questão
                 let conteudos;
                 try {
-                    conteudos = typeof linha.conteudos_questao === 'string' 
-                        ? JSON.parse(linha.conteudos_questao) 
+                    conteudos = typeof linha.conteudos_questao === 'string'
+                        ? JSON.parse(linha.conteudos_questao)
                         : linha.conteudos_questao;
                 } catch (e) {
                     throw new Error(`Erro ao processar conteúdos da questão: ${e.message}`);
@@ -59,8 +59,8 @@ async function importarQuestoes() {
                 // Respostas
                 let respostaData;
                 try {
-                    respostaData = typeof linha.respostas === 'string' 
-                        ? JSON.parse(linha.respostas) 
+                    respostaData = typeof linha.respostas === 'string'
+                        ? JSON.parse(linha.respostas)
                         : linha.respostas;
 
                     // Se não for array, converte para array com um item
@@ -83,8 +83,8 @@ async function importarQuestoes() {
                     }, { transaction });
 
                     // Garante que conteudos seja um array
-                    const conteudosResposta = Array.isArray(respostaJSON.conteudos) 
-                        ? respostaJSON.conteudos 
+                    const conteudosResposta = Array.isArray(respostaJSON.conteudos)
+                        ? respostaJSON.conteudos
                         : [respostaJSON.conteudos];
 
                     for (const conteudoResp of conteudosResposta) {
@@ -100,16 +100,13 @@ async function importarQuestoes() {
                         }, { transaction });
                     }
                 }
-
                 await transaction.commit();
-                console.log(`Questão ${index + 1} inserida com sucesso`);
             } catch (err) {
                 await transaction.rollback();
                 console.error(`Erro ao inserir questão ${index + 1}:`, err.message);
                 console.error('Dados da linha:', JSON.stringify(linha, null, 2));
             }
         }
-        console.log('Importação finalizada!');
     } catch (err) {
         console.error('Erro fatal:', err);
         process.exit(1);

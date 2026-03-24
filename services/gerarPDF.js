@@ -1,7 +1,6 @@
 const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const path = require('path');
-const sizeOf = require('image-size');
 
 function gerarPDF(questoes, nomeLista, comGabarito) {
     const doc = new PDFDocument();
@@ -11,17 +10,11 @@ function gerarPDF(questoes, nomeLista, comGabarito) {
     const cmuRegular = path.join(__dirname, '..', 'fonts', 'cmunrm.ttf');
     const cmuBold = path.join(__dirname, '..', 'fonts', 'cmunbx.ttf');
     const cmuItalic = path.join(__dirname, '..', 'fonts', 'cmunti.ttf');
-    // const notoRegular = path.join(__dirname, '..', 'fonts', 'NotoSans-Regular.ttf');
-    // const notoBold = path.join(__dirname, '..', 'fonts', 'NotoSans-Bold.ttf');
-    // const notoItalic = path.join(__dirname, '..', 'fonts', 'NotoSans-Italic.ttf');
 
     // Registro das fontes
     doc.registerFont('CMU-Regular', cmuRegular);
     doc.registerFont('CMU-Bold', cmuBold);
     doc.registerFont('CMU-Italic', cmuItalic);
-    // doc.registerFont('NotoSans-Regular', notoRegular);
-    // doc.registerFont('NotoSans-Bold', notoBold);
-    // doc.registerFont('NotoSans-Italic', notoItalic);
 
     const stream = fs.createWriteStream(filePath);
     doc.pipe(stream);
@@ -58,13 +51,9 @@ function gerarPDF(questoes, nomeLista, comGabarito) {
                     } else if (item.tipo_conteudo === 'imagem' && item.caminho) {
                         const imagePath = path.join(__dirname, '..', item.caminho);
                         if (fs.existsSync(imagePath)) {
-                            const pageWidth = doc.page.width;
-                            const margin = doc.page.margins.left;
                             try {
                                 doc.image(imagePath, {
                                     scale: 0.6,
-                                    // x: (pageWidth - margin) / 2,
-                                    // y: doc.y
                                 })
                                 doc.moveDown(0.7);
                             } catch (err) {
