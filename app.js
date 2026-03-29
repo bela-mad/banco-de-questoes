@@ -29,6 +29,7 @@ const respostaRoutes = require('./router/respostaRouter.js');
 const subassuntoRoutes = require('./router/subassuntoRouter.js');
 const geradorRoutes = require('./router/geradorListaRouter.js');
 const uploadRoutes = require('./router/uploadImagem');
+const downloadsRoutes = require('./router/downloadsRouter');
 
 // Para servir as imagens salvas localmente
 app.use('/api', uploadRoutes);
@@ -37,7 +38,7 @@ app.use('/assuntos', assuntoRoutes);
 app.use('/assunto-subassunto', assuntoSubassuntoRoutes);
 app.use('/conteudo-questoes', conteudoQuestaoRoutes);
 app.use('/conteudo-respostas', conteudoRespostaRoutes);
-app.use('/downloads', express.static(path.join(__dirname, 'temp')));
+app.use('/downloads', downloadsRoutes);
 app.use('/materias', materiaRoutes);
 app.use('/materia-assunto', materiaAssuntoRoutes);
 app.use('/questoes', questaoRoutes);
@@ -57,7 +58,6 @@ app.get("/", (req, res) => {
 sequelize.sync().then(() => {
   
   // Inicia verificação automática de limpeza de arquivos temporários
-  // Mitiga CWE-770: Allocation of Resources Without Limits or Throttling
   iniciarVerificacaoAutomatica(30 * 60 * 1000); // 30 minutos
   
   app.listen(PORT, () => {

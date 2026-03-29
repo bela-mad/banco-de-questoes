@@ -1,7 +1,11 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const sizeOf = require('image-size').default || require('image-size');
 const { Document, Packer, Paragraph, TextRun, AlignmentType, ImageRun, PageBreak } = require('docx');
+
+const TEMP_DIR = path.join(__dirname, '..', 'temp');
+if (!fs.existsSync(TEMP_DIR)) fs.mkdirSync(TEMP_DIR, { recursive: true });
 
 function redimensionarImagemMantendoProporcao(imagePath, maxWidth = 450) {
   try {
@@ -36,7 +40,8 @@ function redimensionarImagemMantendoProporcao(imagePath, maxWidth = 450) {
 async function gerarDOCX(questoes, nomeLista, comGabarito) {
   // Substituição de caracteres inválidos
   const safeNomeLista = nomeLista.replace(/[$%<>:"/\\|?*]+/g, '_');
-  const filePath = path.join(__dirname, '..', 'temp', `${safeNomeLista}.docx`);
+  const sufixo = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
+  const fileName = `${safeNomeLista}-${sufixo}.docx`;
 
   const doc = new Document({
     creator: "SimulaComp - Banco de Questões para Computação",
@@ -258,10 +263,7 @@ async function gerarDOCX(questoes, nomeLista, comGabarito) {
   doc.addSection({ children });
 
   return Packer.toBuffer(doc).then(buffer => {
-    // Garantia que a pasta temp existe
-    const tempPath = path.join(__dirname, '..', 'temp');
-    if (!fs.existsSync(tempPath)) fs.mkdirSync(tempPath);
-
+    const filePath = path.join(TEMP_DIR, fileName);
     fs.writeFileSync(filePath, buffer);
     return filePath;
   }).catch(err => {

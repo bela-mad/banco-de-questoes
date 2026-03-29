@@ -1,12 +1,17 @@
 const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+
+const TEMP_DIR = path.join(__dirname, '..', 'temp');
+if (!fs.existsSync(TEMP_DIR)) fs.mkdirSync(TEMP_DIR, { recursive: true });
 
 function gerarPDF(questoes, nomeLista, comGabarito) {
     const doc = new PDFDocument();
 
     const safeNomeLista = nomeLista.replace(/[$%<>:"/\\|?*]+/g, '_'); // substituição de caracteres inválidos
-    const filePath = path.join(__dirname, '..', 'temp', `${safeNomeLista}.pdf`);
+    const sufixo = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
+    const filePath = path.join(TEMP_DIR, `${safeNomeLista}-${sufixo}.pdf`);
     const cmuRegular = path.join(__dirname, '..', 'fonts', 'cmunrm.ttf');
     const cmuBold = path.join(__dirname, '..', 'fonts', 'cmunbx.ttf');
     const cmuItalic = path.join(__dirname, '..', 'fonts', 'cmunti.ttf');
@@ -123,8 +128,9 @@ function gerarPDF(questoes, nomeLista, comGabarito) {
     }
     doc.end();
 
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
         stream.on('finish', () => resolve(filePath));
+        stream.on('error', reject);
     });
 }
 

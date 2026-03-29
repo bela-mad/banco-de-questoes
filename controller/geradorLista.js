@@ -4,6 +4,28 @@ const fs = require('fs');
 const path = require('path');
 const sanitize = require('sanitize-filename');
 
+const TEMP_DIR = path.resolve(__dirname, '..', 'temp');
+
+function isPathDentroDeTemp(caminhoArquivo) {
+  const resolvido = path.resolve(caminhoArquivo);
+  const prefixo = TEMP_DIR + path.sep;
+  if (process.platform === 'win32') {
+    return resolvido.toLowerCase().startsWith(prefixo.toLowerCase());
+  }
+  return resolvido.startsWith(prefixo);
+}
+
+function normalizarNomeDownload(nomeLista, extensao) {
+  const base = sanitize(nomeLista || 'Lista_de_Exercicios')
+    .replace(/[\r\n\t\f\v]+/g, ' ')
+    .replace(/"+/g, '')
+    .trim()
+    .substring(0, 100);
+
+  const safeBase = base.length > 0 ? base : 'Lista_de_Exercicios';
+  return `${safeBase}.${extensao}`;
+}
+
 const FORMATOS_SUPORTADOS = {
   pdf: { gerar: gerarPDF, contentType: 'application/pdf' },
   docx: { gerar: gerarDOCX, contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }
@@ -12,18 +34,21 @@ const FORMATOS_SUPORTADOS = {
 const LIMITE_MAX_QUESTOES = 30;
 const TIMEOUT_GERACAO = 30000; // 30 segundos de timeout
 const TEMPO_MINIMO_ENTRE_REQUISICOES_MS = 2000; // 2 segundos entre requisições do mesmo usuário
+const LIMITE_CACHE_IPS = 5000;
 
 // Cache para rastrear última requisição por IP (proteção contra abuso)
 const ultimasRequisicoes = new Map();
 
-/**
- * Valida se há intervalo mínimo entre requisições do mesmo usuário
- * Previne ataque de abusos em rate limit
- */
 function validarIntervaloRequisicao(ip) {
   const agora = Date.now();
   const ultimaRequisicao = ultimasRequisicoes.get(ip) || 0;
   const diferenca = agora - ultimaRequisicao;
+
+  // Evita crescimento ilimitado em cenários com muitos IPs distintos
+  if (!ultimasRequisicoes.has(ip) && ultimasRequisicoes.size >= LIMITE_CACHE_IPS) {
+    const ipMaisAntigo = ultimasRequisicoes.keys().next().value;
+    if (ipMaisAntigo) ultimasRequisicoes.delete(ipMaisAntigo);
+  }
 
   if (diferenca < TEMPO_MINIMO_ENTRE_REQUISICOES_MS) {
     return false;
@@ -33,9 +58,6 @@ function validarIntervaloRequisicao(ip) {
   return true;
 }
 
-/**
- * Envoltório para executar função com timeout
- */
 function executarComTimeout(promise, timeout) {
   return Promise.race([
     promise,
@@ -50,14 +72,13 @@ async function gerarListaMultiFormato(req, res) {
     // Validação de intervalo mínimo entre requisições
     const clientIp = req.ip || req.connection.remoteAddress;
     if (!validarIntervaloRequisicao(clientIp)) {
-      return res.status(429).json({ 
-        error: 'Requisições muito frequentes. Aguarde alguns segundos...' 
+      return res.status(429).json({
+        error: 'Requisições muito frequentes. Aguarde alguns segundos...'
       });
     }
 
     let { comGabarito, nomeLista, questoes, formatos, quantidade } = req.body;
 
-    // Validações rigorosas de entrada (CWE-770)
     if (!Array.isArray(formatos) || formatos.length === 0) {
       return res.status(400).json({ error: 'Selecione ao menos um formato válido.' });
     }
@@ -66,7 +87,6 @@ async function gerarListaMultiFormato(req, res) {
       return res.status(400).json({ error: 'Nenhuma questão selecionada.' });
     }
 
-    // Validar que não há excesso de formatos
     if (formatos.length > 2) {
       return res.status(400).json({ error: 'Máximo de 2 formatos por requisição.' });
     }
@@ -79,7 +99,7 @@ async function gerarListaMultiFormato(req, res) {
 
     // Sanitizar nome da lista
     nomeLista = sanitize(nomeLista || 'Lista_de_Exercicios');
-    
+
     // Validar tamanho do nome
     if (nomeLista.length > 100) {
       nomeLista = nomeLista.substring(0, 100);
@@ -107,7 +127,7 @@ async function gerarListaMultiFormato(req, res) {
           TIMEOUT_GERACAO
         );
 
-        if (caminho && fs.existsSync(caminho)) {
+        if (caminho && isPathDentroDeTemp(caminho)) {
           arquivosProcessados[formato] = {
             caminho,
             contentType: config.contentType
@@ -128,8 +148,12 @@ async function gerarListaMultiFormato(req, res) {
       const formato = formatos[0];
       const { caminho, contentType } = arquivosProcessados[formato];
 
+      if (!isPathDentroDeTemp(caminho)) {
+        return res.status(400).json({ error: 'Arquivo gerado inválido.' });
+      }
+
       res.setHeader('Content-Type', contentType);
-      res.setHeader('Content-Disposition', `attachment; filename="${nomeLista}.${formato}"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${normalizarNomeDownload(nomeLista, formato)}"`);
 
       // Usar stream para economizar memória
       const stream = fs.createReadStream(caminho);
@@ -149,10 +173,10 @@ async function gerarListaMultiFormato(req, res) {
       downloadUrls[ext] = `/downloads/${path.basename(info.caminho)}`;
     });
 
-    return res.json({ 
+    return res.json({
       success: true,
       message: 'Arquivos gerados com sucesso',
-      downloadUrls 
+      downloadUrls
     });
 
   } catch (err) {
