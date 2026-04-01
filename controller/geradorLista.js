@@ -170,7 +170,7 @@ async function gerarListaMultiFormato(req, res) {
     // Se forem múltiplos formatos, faz o envio de URLs para download separado
     const downloadUrls = {};
     Object.entries(arquivosProcessados).forEach(([ext, info]) => {
-      downloadUrls[ext] = `/downloads/${path.basename(info.caminho)}`;
+      downloadUrls[ext] = `/downloads/${encodeURIComponent(path.basename(info.caminho))}`;
     });
 
     return res.json({

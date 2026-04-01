@@ -8,6 +8,13 @@ const router = express.Router();
 const TEMP_DIR = path.resolve(__dirname, '..', 'temp');
 const EXTENSOES_PERMITIDAS = new Set(['pdf', 'docx']);
 
+function obterNomeDownloadLimpo(filename) {
+    const extensao = path.extname(filename);
+    const base = path.basename(filename, extensao);
+    const baseLimpa = base.replace(/-[0-9]{13}-[a-f0-9]{16}$/i, '');
+    return `${baseLimpa || base}${extensao}`;
+}
+
 const downloadLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 30,
@@ -52,7 +59,9 @@ router.get('/:filename', downloadLimiter, async (req, res) => {
 
         res.setHeader('Cache-Control', 'no-store');
 
-        return res.download(arquivoResolvido, filename, (err) => {
+        const nomeDownload = obterNomeDownloadLimpo(filename);
+
+        return res.download(arquivoResolvido, nomeDownload, (err) => {
             if (err) {
                 console.error(err.message);
                 if (!res.headersSent) {

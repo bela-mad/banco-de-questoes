@@ -9,7 +9,9 @@ if (!fs.existsSync(TEMP_DIR)) fs.mkdirSync(TEMP_DIR, { recursive: true });
 function gerarPDF(questoes, nomeLista, comGabarito) {
     const doc = new PDFDocument();
 
-    const safeNomeLista = nomeLista.replace(/[$%<>:"/\\|?*]+/g, '_'); // substituição de caracteres inválidos
+    const safeNomeLista = nomeLista
+        .replace(/[$%<>:"/\\|?*]+/g, '_')
+        .replace(/\s+/g, '_'); // substituição de caracteres inválidos e espaços
     const sufixo = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
     const filePath = path.join(TEMP_DIR, `${safeNomeLista}-${sufixo}.pdf`);
     const cmuRegular = path.join(__dirname, '..', 'fonts', 'cmunrm.ttf');

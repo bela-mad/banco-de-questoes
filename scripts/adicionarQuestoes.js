@@ -1,12 +1,90 @@
-const xlsx = require('xlsx');
+const ExcelJS = require('exceljs');
 const { Questao, ConteudoQuestao, Resposta, QuestaoResposta, ConteudoResposta } = require('../models');
 const sequelize = require('../models').sequelize;
 
+function normalizarValorCelula(valor) {
+    if (valor === null || valor === undefined) return null;
+
+    if (typeof valor === 'object') {
+        // ExcelJS RichText: { richText: [{ text: '...' }, ...] }
+        if (Array.isArray(valor.richText)) {
+            return valor.richText.map((p) => p.text ?? '').join('');
+        }
+
+        // Alguns casos aparecem como { text: { richText: [...] }, hyperlink: '...' }
+        if (valor.text && typeof valor.text === 'object' && Array.isArray(valor.text.richText)) {
+            return valor.text.richText.map((p) => p.text ?? '').join('');
+        }
+
+        // Hyperlink normal do ExcelJS: { text: '...', hyperlink: '...' }
+        if (typeof valor.text === 'string') {
+            return valor.text;
+        }
+
+        // Fórmulas: { formula: '...', result: ... }
+        if (Object.prototype.hasOwnProperty.call(valor, 'result')) {
+            return valor.result;
+        }
+    }
+
+    return valor;
+}
+
+function parseJsonRobusto(valor) {
+    if (valor === null || valor === undefined) return null;
+    if (Array.isArray(valor) || typeof valor === 'number' || typeof valor === 'boolean') return valor;
+
+    const texto = typeof valor === 'string' ? valor.trim() : String(valor).trim();
+    if (!texto) return null;
+
+    // 1ª tentativa
+    try {
+        const parsed = JSON.parse(texto);
+        // Às vezes vem "stringificada" duas vezes
+        if (typeof parsed === 'string') {
+            try {
+                return JSON.parse(parsed);
+            } catch {
+                return parsed;
+            }
+        }
+        return parsed;
+    } catch {
+        return null;
+    }
+}
+
 async function importarQuestoes() {
     try {
-        const workbook = xlsx.readFile('./scripts/data/questoes_simulacomp.xlsx');
-        const planilha = workbook.Sheets[workbook.SheetNames[0]];
-        const dados = xlsx.utils.sheet_to_json(planilha);
+        // Inicializa o workbook do ExcelJS e lê o arquivo
+        const workbook = new ExcelJS.Workbook();
+        await workbook.xlsx.readFile('./scripts/data/questoes_simulacomp.xlsx');
+
+        // Pega a primeira aba da planilha
+        const planilha = workbook.worksheets[0];
+
+        // Como o exceljs não tem sheet_to_json, montamos nosso próprio array
+        const dados = [];
+        const cabecalhos = [];
+
+        // Lê a linha 1 para capturar o nome das colunas (chaves do JSON)
+        planilha.getRow(1).eachCell((cell, colNumber) => {
+            cabecalhos[colNumber] = cell.value;
+        });
+
+        // Lê as linhas com os dados reais e mapeia para os cabeçalhos
+        planilha.eachRow((row, rowNumber) => {
+            if (rowNumber === 1) return; // Pula o cabeçalho
+
+            const objetoLinha = {};
+            row.eachCell((cell, colNumber) => {
+                const chave = cabecalhos[colNumber];
+                if (chave) {
+                    objetoLinha[chave] = normalizarValorCelula(cell.value);
+                }
+            });
+            dados.push(objetoLinha);
+        });
 
         for (const [index, linha] of dados.entries()) {
             const transaction = await sequelize.transaction();
@@ -23,13 +101,10 @@ async function importarQuestoes() {
                 }, { transaction });
 
                 // Conteúdos da questão
-                let conteudos;
-                try {
-                    conteudos = typeof linha.conteudos_questao === 'string'
-                        ? JSON.parse(linha.conteudos_questao)
-                        : linha.conteudos_questao;
-                } catch (e) {
-                    throw new Error(`Erro ao processar conteúdos da questão: ${e.message}`);
+                const conteudos = parseJsonRobusto(linha.conteudos_questao) ?? linha.conteudos_questao;
+
+                if (!Array.isArray(conteudos)) {
+                    throw new Error('conteudos_questao inválido: esperado um array JSON');
                 }
 
                 for (const conteudo of conteudos) {
@@ -57,18 +132,15 @@ async function importarQuestoes() {
                 }
 
                 // Respostas
-                let respostaData;
-                try {
-                    respostaData = typeof linha.respostas === 'string'
-                        ? JSON.parse(linha.respostas)
-                        : linha.respostas;
+                let respostaData = parseJsonRobusto(linha.respostas) ?? linha.respostas;
 
-                    // Se não for array, converte para array com um item
-                    if (!Array.isArray(respostaData)) {
-                        respostaData = [respostaData];
-                    }
-                } catch (e) {
-                    throw new Error(`Erro ao processar respostas: ${e.message}`);
+                // Se não for array, converte para array com um item
+                if (respostaData && !Array.isArray(respostaData)) {
+                    respostaData = [respostaData];
+                }
+
+                if (!Array.isArray(respostaData)) {
+                    throw new Error('respostas inválidas: esperado um array JSON');
                 }
 
                 for (const respostaJSON of respostaData) {

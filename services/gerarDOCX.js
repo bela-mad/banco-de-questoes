@@ -39,7 +39,9 @@ function redimensionarImagemMantendoProporcao(imagePath, maxWidth = 450) {
 
 async function gerarDOCX(questoes, nomeLista, comGabarito) {
   // Substituição de caracteres inválidos
-  const safeNomeLista = nomeLista.replace(/[$%<>:"/\\|?*]+/g, '_');
+  const safeNomeLista = nomeLista
+    .replace(/[$%<>:"/\\|?*]+/g, '_')
+    .replace(/\s+/g, '_');
   const sufixo = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
   const fileName = `${safeNomeLista}-${sufixo}.docx`;
 
