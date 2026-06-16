@@ -9,6 +9,7 @@ async function selectRandomQuestions(filters) {
         subassuntos,
         tipo_resposta,
         nivel_dificuldade,
+        fonte,
         semImagem,
         comGabarito,
         quantidade
@@ -19,6 +20,7 @@ async function selectRandomQuestions(filters) {
 
     if (tipo_resposta) where.tipo_resposta = tipo_resposta;
     if (nivel_dificuldade) where.nivel_dificuldade = nivel_dificuldade;
+    if (fonte) where.fonte = Array.isArray(fonte) ? { [Op.in]: fonte } : fonte;
 
     let idsSemImagem = null;
     if (semImagem === true || semImagem === 'true') {
@@ -136,7 +138,8 @@ async function selectRandomQuestions(filters) {
 
     const questoes = await Questao.findAll({
         where: { id: idsSelecionados },
-        include
+        include,
+        order: Sequelize.literal('RANDOM()')
     });
 
     return questoes;
@@ -149,6 +152,7 @@ async function countQuestions(filters) {
         subassuntos,
         tipo_resposta,
         nivel_dificuldade,
+        fonte,
         semImagem
     } = filters;
 
@@ -156,6 +160,7 @@ async function countQuestions(filters) {
     const where = {};
     if (tipo_resposta) where.tipo_resposta = tipo_resposta;
     if (nivel_dificuldade) where.nivel_dificuldade = nivel_dificuldade;
+    if (fonte) where.fonte = Array.isArray(fonte) ? { [Op.in]: fonte } : fonte;
 
     // Filtro de imagens
     if (semImagem === true || semImagem === 'true') {
