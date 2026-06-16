@@ -54,6 +54,13 @@ function parseJsonRobusto(valor) {
     }
 }
 
+function normalizarFonte(valor) {
+    if (valor === null || valor === undefined) return null;
+
+    const fonte = String(valor).trim();
+    return fonte.length > 0 ? fonte : null;
+}
+
 async function importarQuestoes() {
     try {
         // Inicializa o workbook do ExcelJS e lê o arquivo
@@ -97,7 +104,8 @@ async function importarQuestoes() {
                 // Questão
                 const questao = await Questao.create({
                     nivel_dificuldade: linha.nivel_dificuldade,
-                    tipo_resposta: linha.tipo_resposta
+                    tipo_resposta: linha.tipo_resposta,
+                    fonte: normalizarFonte(linha.fonte)
                 }, { transaction });
 
                 // Conteúdos da questão
