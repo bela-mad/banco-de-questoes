@@ -185,4 +185,33 @@ async function gerarListaMultiFormato(req, res) {
   }
 }
 
-module.exports = { gerarListaMultiFormato };
+async function baixarArquivo(req, res) {
+  try {
+    const { arquivoNoDisco } = req.params;
+    const caminhoCompleto = path.join(TEMP_DIR, arquivoNoDisco);
+
+    // Valida se o arquivo existe e se está dentro da pasta temp (Segurança)
+    if (!fs.existsSync(caminhoCompleto) || !isPathDentroDeTemp(caminhoCompleto)) {
+      return res.status(404).json({ error: 'Link de download expirado ou inválido.' });
+    }
+
+    const extensao = path.extname(arquivoNoDisco);
+    const nomeLimpo = arquivoNoDisco.replace(/-[0-9]+-[a-f0-9]+\.[^.]+$/, extensao);
+
+    const contentType = arquivoNoDisco.endsWith('.pdf')
+      ? 'application/pdf'
+      : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${nomeLimpo}"`);
+
+    const stream = fs.createReadStream(caminhoCompleto);
+    stream.pipe(res);
+
+  } catch (err) {
+    console.error('[ERRO_DOWNLOAD]:', err);
+    res.status(500).json({ error: 'Erro ao processar o download.' });
+  }
+}
+
+module.exports = { gerarListaMultiFormato, baixarArquivo };
