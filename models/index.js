@@ -5,6 +5,18 @@ const basename = path.basename(__filename);
 const env = process.env.NODE_ENV || "development";
 const config = require(path.join(__dirname, "../config/config.js"))[env];
 
+if (!config) {
+  throw new Error(`Ambiente de banco inválido: ${env}`);
+}
+
+if (env === "production") {
+  const obrigatorias = ["POSTGRES_HOST", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB"];
+  const ausentes = obrigatorias.filter((nome) => !process.env[nome]);
+  if (ausentes.length > 0) {
+    throw new Error(`Variáveis obrigatórias ausentes em produção: ${ausentes.join(", ")}`);
+  }
+}
+
 const db = {};
 
 let sequelize;
@@ -18,13 +30,6 @@ if (config.use_env_variable) {
     config,
   );
 }
-
-sequelize
-  .authenticate()
-  .then(() =>
-    console.log("Conexão com o banco de dados estabelecida com sucesso."),
-  )
-  .catch((err) => console.error("Erro ao conectar com o banco de dados:", err));
 
 // Carregar modelos automaticamente
 fs.readdirSync(__dirname)

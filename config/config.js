@@ -32,10 +32,19 @@ module.exports = {
     },
     production: {
         dialect: 'postgres',
-        host: process.env.POSTGRES_HOST || 'localhost',
-        username: process.env.POSTGRES_USER || 'postgres',
-        password: process.env.POSTGRES_PASSWORD || 'postgres',
-        database: process.env.POSTGRES_DB || 'banco-de-questoes-prod',
+        host: process.env.POSTGRES_HOST,
+        username: process.env.POSTGRES_USER,
+        password: process.env.POSTGRES_PASSWORD,
+        database: process.env.POSTGRES_DB,
+        dialectOptions: process.env.POSTGRES_SSL === 'true'
+            ? { ssl: { require: true, rejectUnauthorized: process.env.POSTGRES_SSL_REJECT_UNAUTHORIZED !== 'false' } }
+            : {},
+        pool: {
+            max: Number(process.env.POSTGRES_POOL_MAX) || 10,
+            min: 0,
+            acquire: 30000,
+            idle: 10000
+        },
         define: {
             timestamps: true,
             underscored: false
