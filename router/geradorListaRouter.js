@@ -26,22 +26,7 @@ const geradorLimite = rateLimit({
     }
 });
 
-// Middleware para limitar tamanho do payload
-// Impede ataques de memory exhaustion (CWE-770)
-const payloadLimit = express.json({ limit: '50kb' });
-
-// Middleware para rejeitar requisições muito grandes antes do processamento
-const validatePayloadSize = (req, res, next) => {
-    const contentLength = parseInt(req.headers['content-length'] || 0, 10);
-    if (contentLength > 50 * 1024) { // 50KB
-        return res.status(413).json({ 
-            error: 'Payload muito grande. Limite máximo: 50KB' 
-        });
-    }
-    next();
-};
-
 // Rotas
-router.post('/', validatePayloadSize, payloadLimit, geradorLimite, gerarListaMultiFormato);
+router.post('/', geradorLimite, gerarListaMultiFormato);
 
 module.exports = router;

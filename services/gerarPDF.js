@@ -2,6 +2,7 @@ const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { resolverCaminhoImagem } = require('./caminhoImagem');
 
 const TEMP_DIR = path.join(__dirname, '..', 'temp');
 if (!fs.existsSync(TEMP_DIR)) fs.mkdirSync(TEMP_DIR, { recursive: true });
@@ -35,7 +36,7 @@ function gerarPDF(questoes, nomeLista, comGabarito) {
     // Avisos
     doc.fontSize(13).font("CMU-Bold").text('Avisos:', { align: 'left' });
     doc.moveDown(0.25);
-    doc.fontSize(13).font("CMU-Italic").text('     - A lista foi gerada pelo site Banco de Questões para Computação desenvolvido pela UESC;', { align: 'justify' });
+    doc.fontSize(13).font("CMU-Italic").text('     - A lista foi gerada pelo site Banco de Questões para Computação SimulaComp desenvolvido pela UESC;', { align: 'justify' });
     doc.moveDown(0.25);
     doc.fontSize(13).font("CMU-Italic").text('- Caso tenha solicitado, o gabarito da lista estará na última página;', { align: 'justify' });
     doc.moveDown(0.25);
@@ -56,8 +57,8 @@ function gerarPDF(questoes, nomeLista, comGabarito) {
                     if (item.tipo_conteudo === 'texto' && item.texto) {
                         doc.text(item.texto, { align: 'justify' }).moveDown(0.7);
                     } else if (item.tipo_conteudo === 'imagem' && item.caminho) {
-                        const imagePath = path.join(__dirname, '..', item.caminho);
-                        if (fs.existsSync(imagePath)) {
+                        const imagePath = resolverCaminhoImagem(item.caminho);
+                        if (imagePath && fs.existsSync(imagePath)) {
                             try {
                                 doc.image(imagePath, {
                                     scale: 0.6,
@@ -101,8 +102,8 @@ function gerarPDF(questoes, nomeLista, comGabarito) {
                                 if (conteudo.tipo_conteudo === 'texto' && conteudo.texto) {
                                     doc.font('CMU-Regular').text(conteudo.texto, { align: 'justify' }).moveDown(0.7);
                                 } else if (conteudo.tipo_conteudo === 'imagem' && conteudo.caminho) {
-                                    const imagePath = path.join(__dirname, '..', conteudo.caminho);
-                                    if (fs.existsSync(imagePath)) {
+                                    const imagePath = resolverCaminhoImagem(conteudo.caminho);
+                                    if (imagePath && fs.existsSync(imagePath)) {
                                         const pageWidth = doc.page.width;
                                         const margin = doc.page.margins.left;
                                         try {

@@ -3,14 +3,15 @@ const path = require('path');
 const crypto = require('crypto');
 const sizeOf = require('image-size').default || require('image-size');
 const { Document, Packer, Paragraph, TextRun, AlignmentType, ImageRun, PageBreak } = require('docx');
+const { resolverCaminhoImagem } = require('./caminhoImagem');
 
 const TEMP_DIR = path.join(__dirname, '..', 'temp');
 if (!fs.existsSync(TEMP_DIR)) fs.mkdirSync(TEMP_DIR, { recursive: true });
 
 function redimensionarImagemMantendoProporcao(imagePath, maxWidth = 450) {
   try {
-    const fileName = path.basename(imagePath);
-    const safePath = path.resolve(__dirname, '..', 'uploads', fileName);
+    const safePath = resolverCaminhoImagem(imagePath);
+    if (!safePath) return null;
     if (!fs.existsSync(safePath)) {
       console.warn("Arquivo não encontrado ou acesso negado:", safePath);
       return null;
@@ -79,7 +80,7 @@ async function gerarDOCX(questoes, nomeLista, comGabarito) {
     }),
     new Paragraph({ text: "" }),
     new Paragraph({
-      children: [new TextRun({ text: '     - A lista foi gerada pelo site Banco de Questões para Computação desenvolvido pela UESC;', size: 24 })],
+      children: [new TextRun({ text: '     - A lista foi gerada pelo site Banco de Questões para Computação SimulaComp desenvolvido pela UESC;', size: 24 })],
       alignment: AlignmentType.JUSTIFIED,
     }),
     new Paragraph({ text: "" }),
@@ -120,8 +121,7 @@ async function gerarDOCX(questoes, nomeLista, comGabarito) {
               }));
               children.push(new Paragraph({ text: "" })); // Espaço entre conteúdos
             } else if (item.tipo_conteudo === 'imagem' && item.caminho) {
-              const imagePath = path.join(__dirname, '..', item.caminho);
-              const imgData = redimensionarImagemMantendoProporcao(imagePath);
+              const imgData = redimensionarImagemMantendoProporcao(item.caminho);
 
               if (imgData) {
                 children.push(
@@ -236,7 +236,7 @@ async function gerarDOCX(questoes, nomeLista, comGabarito) {
                   if (conteudo.tipo_conteudo === 'texto' && conteudo.texto) {
                     children.push(new Paragraph({ children: [new TextRun({ text: conteudo.texto, size: 24 })], alignment: AlignmentType.JUSTIFIED }));
                   } else if (conteudo.tipo_conteudo === 'imagem' && conteudo.caminho) {
-                    const imgResData = redimensionarImagemMantendoProporcao(path.join(__dirname, '..', conteudo.caminho), 350);
+                    const imgResData = redimensionarImagemMantendoProporcao(conteudo.caminho, 350);
                     if (imgResData) {
                       children.push(new Paragraph({ children: [new ImageRun({ data: imgResData.data, transformation: { width: imgResData.width, height: imgResData.height } })], alignment: AlignmentType.LEFT }));
                     }
@@ -248,7 +248,7 @@ async function gerarDOCX(questoes, nomeLista, comGabarito) {
                 if (conteudo.tipo_conteudo === 'texto') {
                   children.push(new Paragraph({ children: [new TextRun({ text: conteudo.texto, size: 24 })], alignment: AlignmentType.JUSTIFIED }));
                 } else if (conteudo.tipo_conteudo === 'imagem' && conteudo.caminho) {
-                  const imgResData = redimensionarImagemMantendoProporcao(path.join(__dirname, '..', conteudo.caminho), 350);
+                  const imgResData = redimensionarImagemMantendoProporcao(conteudo.caminho, 350);
                   if (imgResData) {
                     children.push(new Paragraph({ children: [new ImageRun({ data: imgResData.data, transformation: { width: imgResData.width, height: imgResData.height } })], alignment: AlignmentType.LEFT }));
                   }
