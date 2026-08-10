@@ -105,11 +105,12 @@ async function selectRandomQuestions(filters) {
         }
     }
 
+    const limite = Math.min(Math.max(Number.parseInt(quantidade, 10) || 10, 1), 20);
     const questoesIds = await Questao.findAll({
         attributes: ['id'],
         where,
         order: Sequelize.literal('RANDOM()'),
-        limit: quantidade >= 20 ? 20 : quantidade,
+        limit: limite,
         raw: true
     });
 
