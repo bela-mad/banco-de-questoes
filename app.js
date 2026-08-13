@@ -21,7 +21,7 @@ const origensPermitidas = (process.env.CORS_ORIGINS || "")
 app.use(cors({
   origin: origensPermitidas.length > 0 ? origensPermitidas : false,
 }));
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.BACK_PORT || process.env.PORT || 3000;
 
 const assuntoRoutes = require('./router/assuntoRouter.js');
 const assuntoSubassuntoRoutes = require('./router/assuntoSubassuntoRouter.js');
@@ -38,10 +38,8 @@ const subassuntoRoutes = require('./router/subassuntoRouter.js');
 const geradorRoutes = require('./router/geradorListaRouter.js');
 const downloadsRoutes = require('./router/downloadsRouter');
 
-// Para servir as imagens salvas localmente
-// Só reativar com autenticação e autorização.
-// app.use('/api', require('./router/uploadImagem'));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Acervo estático de imagens das questões.
+app.use('/imagens', express.static(path.join(__dirname, 'public', 'imagens')));
 app.use('/assuntos', assuntoRoutes);
 app.use('/assunto-subassunto', assuntoSubassuntoRoutes);
 app.use('/conteudo-questoes', conteudoQuestaoRoutes);

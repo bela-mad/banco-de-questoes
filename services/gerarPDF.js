@@ -7,6 +7,35 @@ const { resolverCaminhoImagem } = require('./caminhoImagem');
 const TEMP_DIR = path.join(__dirname, '..', 'temp');
 if (!fs.existsSync(TEMP_DIR)) fs.mkdirSync(TEMP_DIR, { recursive: true });
 
+function inserirImagemComPaginacao(doc, imagePath) {
+    const imagem = doc.openImage(imagePath);
+    const margemEsquerda = doc.page.margins.left;
+    const margemDireita = doc.page.margins.right;
+    const margemSuperior = doc.page.margins.top;
+    const margemInferior = doc.page.margins.bottom;
+    const larguraDisponivel = doc.page.width - margemEsquerda - margemDireita;
+    const alturaMaxima = doc.page.height - margemSuperior - margemInferior;
+
+    const escala = Math.min(
+        0.6,
+        larguraDisponivel / imagem.width,
+        alturaMaxima / imagem.height
+    );
+    const largura = imagem.width * escala;
+    const altura = imagem.height * escala;
+    const limiteInferior = doc.page.height - margemInferior;
+
+    if (doc.y + altura > limiteInferior) {
+        doc.addPage();
+    }
+
+    const x = margemEsquerda;
+    const y = doc.y;
+    doc.image(imagePath, x, y, { width: largura, height: altura });
+    doc.y = y + altura;
+    doc.x = margemEsquerda;
+}
+
 function gerarPDF(questoes, nomeLista, comGabarito) {
     const doc = new PDFDocument();
 
@@ -60,9 +89,7 @@ function gerarPDF(questoes, nomeLista, comGabarito) {
                         const imagePath = resolverCaminhoImagem(item.caminho);
                         if (imagePath && fs.existsSync(imagePath)) {
                             try {
-                                doc.image(imagePath, {
-                                    scale: 0.6,
-                                })
+                                inserirImagemComPaginacao(doc, imagePath);
                                 doc.moveDown(0.7);
                             } catch (err) {
                                 console.error("Erro ao inserir imagem:", err);
@@ -104,14 +131,8 @@ function gerarPDF(questoes, nomeLista, comGabarito) {
                                 } else if (conteudo.tipo_conteudo === 'imagem' && conteudo.caminho) {
                                     const imagePath = resolverCaminhoImagem(conteudo.caminho);
                                     if (imagePath && fs.existsSync(imagePath)) {
-                                        const pageWidth = doc.page.width;
-                                        const margin = doc.page.margins.left;
                                         try {
-                                            doc.image(imagePath, {
-                                                scale: 0.6,
-                                                // x: (pageWidth - margin) / 2,
-                                                // y: doc.y
-                                            })
+                                            inserirImagemComPaginacao(doc, imagePath);
                                             doc.moveDown(0.7);
                                         } catch (err) {
                                             console.error("Erro ao inserir imagem:", err);

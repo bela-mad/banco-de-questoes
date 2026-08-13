@@ -69,8 +69,8 @@ module.exports = (sequelize, DataTypes) => {
             throw new Error("Conteúdo de texto exige um texto não vazio.");
           }
           const caminho = typeof this.caminho === "string" ? this.caminho.replace(/\\/g, "/") : "";
-          if (this.tipo_conteudo === "imagem" && !/^uploads\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(caminho)) {
-            throw new Error("Conteúdo de imagem exige um caminho válido dentro de uploads.");
+          if (this.tipo_conteudo === "imagem" && !/^imagens\/questoes\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(caminho)) {
+            throw new Error("Conteúdo de imagem exige um caminho válido em imagens/questoes.");
           }
         },
       },

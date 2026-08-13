@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const ExcelJS = require('exceljs');
+const sizeOf = require('image-size').default || require('image-size');
 const { Op } = require('sequelize');
 const {
     Assunto,
@@ -15,10 +16,11 @@ const {
 } = require('../models');
 
 const ARQUIVO_PLANILHA = path.resolve(__dirname, 'data', 'questoes_simulacomp.xlsx');
+const DIRETORIO_IMAGENS = path.resolve(__dirname, '..', 'public', 'imagens', 'questoes');
 const NIVEIS_VALIDOS = new Set(['facil', 'medio', 'dificil']);
 const TIPOS_RESPOSTA_VALIDOS = new Set(['discursiva', 'objetiva', 'multipla_escolha', 'v_ou_f']);
 const TIPOS_CONTEUDO_VALIDOS = new Set(['texto', 'imagem']);
-const CAMINHO_IMAGEM_VALIDO = /^uploads\/[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const CAMINHO_IMAGEM_VALIDO = /^imagens\/questoes\/([A-Za-z0-9][A-Za-z0-9._-]*\.(?:png|jpe?g|gif|webp))$/i;
 
 function normalizarValorCelula(valor) {
     if (valor === null || valor === undefined) return null;
@@ -103,10 +105,25 @@ function validarConteudos(valor, local, erros) {
             erros.push(`${campo}: conteúdo de texto vazio.`);
         }
         if (conteudo.tipo_conteudo === 'imagem') {
-            if (!conteudo.caminho || !CAMINHO_IMAGEM_VALIDO.test(conteudo.caminho)) {
-                erros.push(`${campo}: use um caminho no formato uploads/arquivo.ext.`);
-            } else if (!fs.existsSync(path.resolve(__dirname, '..', conteudo.caminho))) {
-                erros.push(`${campo}: imagem não encontrada em ${conteudo.caminho}.`);
+            const correspondencia = conteudo.caminho?.match(CAMINHO_IMAGEM_VALIDO);
+            if (!correspondencia) {
+                erros.push(`${campo}: use um caminho no formato imagens/questoes/arquivo.ext.`);
+            } else {
+                const nomeArquivo = correspondencia[1];
+                const caminhoImagem = path.join(DIRETORIO_IMAGENS, nomeArquivo);
+                if (!fs.existsSync(caminhoImagem) || !fs.statSync(caminhoImagem).isFile()) {
+                    erros.push(`${campo}: imagem não encontrada em public/imagens/questoes/${nomeArquivo}.`);
+                } else {
+                    try {
+                        const buffer = fs.readFileSync(caminhoImagem);
+                        const dimensoes = sizeOf(buffer);
+                        if (!dimensoes.width || !dimensoes.height) throw new Error('dimensões inválidas');
+                        conteudo.hash = crypto.createHash('sha256').update(buffer).digest('hex');
+                        conteudo.tamanho = buffer.length;
+                    } catch {
+                        erros.push(`${campo}: o arquivo ${nomeArquivo} não é uma imagem válida.`);
+                    }
+                }
             }
         }
     });
@@ -134,7 +151,7 @@ function assinaturaQuestao(questao) {
     const canonico = JSON.stringify({
         nivel_dificuldade: questao.nivel_dificuldade,
         tipo_resposta: questao.tipo_resposta,
-        fonte: questao.fonte ?? null,
+        fonte: questao.fonte,
         conteudos,
         respostas
     });
@@ -181,6 +198,7 @@ function validarLinhas(nomeAba, linhas) {
 
         if (!NIVEIS_VALIDOS.has(nivel)) erros.push(`${local}: nível de dificuldade inválido.`);
         if (!TIPOS_RESPOSTA_VALIDOS.has(tipoResposta)) erros.push(`${local}: tipo de resposta inválido.`);
+        if (!fonte) erros.push(`${local}: fonte é obrigatória.`);
         if (assuntoIds === null) erros.push(`${local}: assunto_ids contém valor inválido.`);
         if (subassuntoIds === null) erros.push(`${local}: subassunto_ids contém valor inválido.`);
 
@@ -199,7 +217,7 @@ function validarLinhas(nomeAba, linhas) {
         }));
 
         if (!conteudos || respostas.some((resposta) => !resposta.conteudos)
-            || assuntoIds === null || subassuntoIds === null
+            || assuntoIds === null || subassuntoIds === null || !fonte
             || !NIVEIS_VALIDOS.has(nivel) || !TIPOS_RESPOSTA_VALIDOS.has(tipoResposta)) continue;
 
         const questao = {
