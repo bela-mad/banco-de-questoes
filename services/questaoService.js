@@ -34,7 +34,7 @@ async function selectRandomQuestions(filters) {
             }],
             where: Sequelize.literal(`NOT EXISTS (
                 SELECT 1 FROM conteudos_questoes cq
-                WHERE cq.questao_id = "Questao"."id" AND cq.tipo_conteudo = 'imagem'
+                WHERE cq.questao_id = \`Questao\`.\`id\` AND cq.tipo_conteudo = 'imagem'
             )`),
             raw: true
         });
@@ -109,7 +109,7 @@ async function selectRandomQuestions(filters) {
     const questoesIds = await Questao.findAll({
         attributes: ['id'],
         where,
-        order: Sequelize.literal('RANDOM()'),
+        order: Sequelize.literal('RAND()'),
         limit: limite,
         raw: true
     });
@@ -140,7 +140,7 @@ async function selectRandomQuestions(filters) {
     const questoes = await Questao.findAll({
         where: { id: idsSelecionados },
         include,
-        order: Sequelize.literal('RANDOM()')
+        order: Sequelize.literal('RAND()')
     });
 
     return questoes;
@@ -167,9 +167,9 @@ async function countQuestions(filters) {
     if (semImagem === true || semImagem === 'true') {
         where.id = {
             [Op.notIn]: Sequelize.literal(`(
-                SELECT DISTINCT "questao_id"
-                FROM "conteudos_questoes"
-                WHERE "tipo_conteudo" = 'imagem'
+                SELECT DISTINCT \`questao_id\`
+                FROM \`conteudos_questoes\`
+                WHERE \`tipo_conteudo\` = 'imagem'
             )`)
         };
     }

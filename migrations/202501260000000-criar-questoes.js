@@ -10,7 +10,7 @@ module.exports = {
     },
     fonte: {
       type: DataTypes.STRING,
-      allowNull: true,
+      allowNull: false,
     },
     nivel_dificuldade: {
       type: DataTypes.ENUM('facil', 'medio', 'dificil'),
@@ -38,7 +38,5 @@ module.exports = {
 
   down: async (queryInterface) => {
     await queryInterface.dropTable('questoes');
-    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_questoes_nivel_dificuldade";');
-    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_questoes_tipo_resposta";');
   },
 };

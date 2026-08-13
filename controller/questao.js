@@ -15,12 +15,16 @@ module.exports = {
     } = req.body;
 
     try {
+      if (typeof fonte !== "string" || !fonte.trim()) {
+        return res.status(400).json({ erro: "A fonte é obrigatória." });
+      }
+
       const novaQuestao = await sequelize.transaction(async (t) => {
         const questao = await Questao.create(
           {
             tipo_resposta,
             nivel_dificuldade,
-            fonte: typeof fonte === "string" ? fonte.trim() : null,
+            fonte: fonte.trim(),
           },
           { transaction: t },
         );
@@ -171,6 +175,10 @@ module.exports = {
     } = req.body;
 
     try {
+      if (typeof fonte !== "string" || !fonte.trim()) {
+        return res.status(400).json({ erro: "A fonte é obrigatória." });
+      }
+
       const questao = await Questao.findByPk(id);
 
       if (!questao) {
@@ -182,7 +190,7 @@ module.exports = {
           {
             tipo_resposta,
             nivel_dificuldade,
-            fonte: typeof fonte === "string" ? fonte.trim() : null,
+            fonte: fonte.trim(),
           },
           { transaction: t },
         );

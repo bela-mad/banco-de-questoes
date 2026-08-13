@@ -30,6 +30,5 @@ module.exports = {
 
   down: async (queryInterface) => {
     await queryInterface.dropTable('respostas');
-    await queryInterface.sequelize.query('DROP TYPE IF EXISTS "enum_respostas_tipo_resposta";');
   },
 };

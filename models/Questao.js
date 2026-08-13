@@ -10,9 +10,10 @@ module.exports = (sequelize, DataTypes) => {
       },
       fonte: {
         type: DataTypes.STRING,
-        allowNull: true,
+        allowNull: false,
         validate: {
-          notEmpty: { msg: "A fonte não pode ser uma string vazia." },
+          notNull: { msg: "A fonte é obrigatória." },
+          notEmpty: { msg: "A fonte é obrigatória." },
         },
       },
       nivel_dificuldade: {
@@ -43,7 +44,7 @@ module.exports = (sequelize, DataTypes) => {
       paranoid: true,
       hooks: {
         beforeValidate: (questao) => {
-          if (questao.fonte && typeof questao.fonte === "string") {
+          if (typeof questao.fonte === "string") {
             questao.fonte = questao.fonte.trim();
           }
         },

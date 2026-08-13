@@ -10,7 +10,7 @@ if (!config) {
 }
 
 if (env === "production") {
-  const obrigatorias = ["POSTGRES_HOST", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB"];
+  const obrigatorias = ["DB_HOST", "DB_USER", "DB_PASSWORD", "DB_NAME"];
   const ausentes = obrigatorias.filter((nome) => !process.env[nome]);
   if (ausentes.length > 0) {
     throw new Error(`Variáveis obrigatórias ausentes em produção: ${ausentes.join(", ")}`);
