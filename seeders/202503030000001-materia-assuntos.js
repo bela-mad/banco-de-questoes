@@ -9,6 +9,12 @@ module.exports = {
             created_at: new Date(),
             updated_at: new Date()
         },
+        {
+            materia_id: 1,
+            assunto_id: 77,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
         // Matéria 2
         {
             materia_id: 2,
@@ -309,6 +315,12 @@ module.exports = {
             created_at: new Date(),
             updated_at: new Date()
         },
+        {
+            materia_id: 13,
+            assunto_id: 82,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
         // Matéria 14
         {
             materia_id: 14,
@@ -363,6 +375,12 @@ module.exports = {
         {
             materia_id: 16,
             assunto_id: 58,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            materia_id: 16,
+            assunto_id: 79,
             created_at: new Date(),
             updated_at: new Date()
         },
@@ -422,6 +440,12 @@ module.exports = {
             created_at: new Date(),
             updated_at: new Date()
         },
+        {
+            materia_id: 18,
+            assunto_id: 76,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
         // Matéria 19
         {
             materia_id: 19,
@@ -457,6 +481,39 @@ module.exports = {
         {
             materia_id: 20,
             assunto_id: 73,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            materia_id: 20,
+            assunto_id: 80,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        // Matéria 21
+        {
+            materia_id: 21,
+            assunto_id: 74,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        // Matéria 22
+        {
+            materia_id: 22,
+            assunto_id: 75,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            materia_id: 22,
+            assunto_id: 81,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        // Matéria 23
+        {
+            materia_id: 23,
+            assunto_id: 78,
             created_at: new Date(),
             updated_at: new Date()
         },

@@ -122,6 +122,24 @@ module.exports = {
             created_at: new Date(),
             updated_at: new Date()
         },
+        // 21
+        {
+            nome: 'Eletrônica',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        // 22
+        {
+            nome: 'Interface Homem-Máquina',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        // 23
+        {
+            nome: 'Probabilidade e Estatística',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
     ]),
 
     down: async (queryInterface) => queryInterface.bulkDelete('materias', null, {})

@@ -104,6 +104,12 @@ module.exports = {
             created_at: new Date(),
             updated_at: new Date()
         },
+        // 18
+        {
+            nome: 'Resistores e Lei de Ohm',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
     ]),
 
     down: async (queryInterface) => queryInterface.bulkDelete('subassuntos', null, {})

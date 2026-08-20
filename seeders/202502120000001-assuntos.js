@@ -130,7 +130,7 @@ module.exports = {
         },
         // 22
         {
-            nome: 'Listas encadeadas',
+            nome: 'Listas Encadeadas',
             created_at: new Date(),
             updated_at: new Date()
         },
@@ -160,7 +160,7 @@ module.exports = {
         },
         // 27
         {
-            nome: 'Métodos de demonstração',
+            nome: 'Métodos de Demonstração',
             created_at: new Date(),
             updated_at: new Date()
         },
@@ -208,7 +208,7 @@ module.exports = {
         },
         // 35
         {
-            nome: 'Estruturas de repetição',
+            nome: 'Estruturas de Repetição',
             created_at: new Date(),
             updated_at: new Date()
         },
@@ -286,7 +286,7 @@ module.exports = {
         },
         // 48
         {
-            nome: 'Estrutura dos dispositivos de hardware',
+            nome: 'Estrutura dos Dispositivos de Hardware',
             created_at: new Date(),
             updated_at: new Date()
         },
@@ -364,7 +364,7 @@ module.exports = {
         },
         // 61
         {
-            nome: 'Tipos de transações',
+            nome: 'Tipos de Transações',
             created_at: new Date(),
             updated_at: new Date()
         },
@@ -437,6 +437,60 @@ module.exports = {
         // 73
         {
             nome: 'Temas Gerais',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        // 74
+        {
+            nome: 'Circuitos Elétricos',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        // 75
+        {
+            nome: 'Acessibilidade',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        // 76
+        {
+            nome: 'Escalonamento de Processos',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        // 77
+        {
+            nome: 'Privacidade e Proteção de Dados',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        // 78
+        {
+            nome: 'Distribuições de Probabilidade',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        // 79
+        {
+            nome: 'Segurança em Redes',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        // 80
+        {
+            nome: 'Complexidade Computacional',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        // 81
+        {
+            nome: 'Usabilidade',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        // 82
+        {
+            nome: 'Pipeline',
             created_at: new Date(),
             updated_at: new Date()
         },
