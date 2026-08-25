@@ -21,7 +21,8 @@ const origensPermitidas = (process.env.CORS_ORIGINS || "")
 app.use(cors({
   origin: origensPermitidas.length > 0 ? origensPermitidas : false,
 }));
-const PORT = process.env.BACK_PORT || process.env.PORT || 3000;
+const PORT = process.env.BACK_PORT || process.env.PORT || 3001;
+const HOST = process.env.BACK_HOST || "127.0.0.1";
 
 const assuntoRoutes = require('./router/assuntoRouter.js');
 const assuntoSubassuntoRoutes = require('./router/assuntoSubassuntoRouter.js');
@@ -63,7 +64,7 @@ app.get("/", (req, res) => {
 async function iniciarServidor() {
   await sequelize.authenticate();
   iniciarVerificacaoAutomatica(30 * 60 * 1000);
-  return app.listen(PORT, () => {
+  return app.listen(PORT, HOST, () => {
     console.log(`API disponível na porta ${PORT}`);
   });
 }
