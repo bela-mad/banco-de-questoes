@@ -18,11 +18,16 @@ const TAMANHO_LOTE_PADRAO = 100;
  */
 async function buscarTodasQuestoesParaDocumento({
   incluirRespostas = false,
+  ids,
   tamanhoLote = TAMANHO_LOTE_PADRAO
 } = {}) {
   const limite = Number.parseInt(tamanhoLote, 10);
   if (!Number.isSafeInteger(limite) || limite < 1 || limite > 500) {
     throw new Error('O tamanho do lote deve ser um inteiro entre 1 e 500.');
+  }
+
+  if (ids !== undefined && (!Array.isArray(ids) || ids.length === 0 || ids.some(id => !Number.isSafeInteger(id) || id < 1))) {
+    throw Object.assign(new Error('Seleção de questões inválida.'), { status: 400 });
   }
 
   const questoes = [];
@@ -51,22 +56,23 @@ async function buscarTodasQuestoesParaDocumento({
       required: false
     }];
 
-    if (incluirRespostas) {
-      include.push({
-        model: Resposta,
-        as: 'respostas',
-        through: { attributes: [] },
-        required: false,
-        include: [{
-          model: ConteudoResposta,
-          as: 'conteudos_respostas',
-          required: false
-        }]
-      });
-    }
+    include.push({
+      model: Resposta,
+      as: 'respostas',
+      through: {
+        attributes: ['correta', 'alternativa', 'ordem'],
+        ...(incluirRespostas ? {} : { where: { alternativa: true } })
+      },
+      required: false,
+      include: [{
+        model: ConteudoResposta,
+        as: 'conteudos_respostas',
+        required: false
+      }]
+    });
 
     const lote = await Questao.findAll({
-      where: { id: { [Op.gt]: ultimoId } },
+      where: { id: { [Op.gt]: ultimoId, ...(ids === undefined ? {} : { [Op.in]: ids }) }, status: 'aprovada', ativo: true },
       include,
       order: [['id', 'ASC']],
       limit: limite,

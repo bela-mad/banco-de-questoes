@@ -34,6 +34,9 @@ module.exports = (sequelize, DataTypes) => {
           notNull: { msg: "O ID da resposta é obrigatório." }
         }
       },
+      correta: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+      alternativa: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      ordem: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
     },
     {
       tableName: "questoes_respostas",

@@ -16,6 +16,14 @@ module.exports = (sequelize, DataTypes) => {
           notEmpty: { msg: "A fonte é obrigatória." },
         },
       },
+      status: {
+        type: DataTypes.ENUM('pendente', 'ajustes_solicitados', 'aprovada', 'rejeitada'),
+        allowNull: false,
+        defaultValue: 'aprovada',
+      },
+      ativo: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+      classificacao_pendente: { type: DataTypes.JSON, allowNull: true },
+      materia_id: { type: DataTypes.BIGINT, allowNull: true },
       nivel_dificuldade: {
         type: DataTypes.ENUM("facil", "medio", "dificil"),
         allowNull: false,

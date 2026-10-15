@@ -21,11 +21,10 @@ function redimensionarImagemMantendoProporcao(imagePath, maxWidth = 450) {
     const larguraOriginal = dimensions.width;
     const alturaOriginal = dimensions.height;
 
-    const proporcao = alturaOriginal / larguraOriginal;
-    // Se a imagem for menor que o maxWidth, mantemos o tamanho original para não perder qualidade.
-    // Caso contrário, redimensionamos para o maxWidth.
-    const larguraFinal = larguraOriginal > maxWidth ? maxWidth : larguraOriginal;
-    const alturaFinal = larguraFinal * proporcao;
+    // Limita as duas dimensões, sem ampliar imagens menores.
+    const escala = Math.min(1, maxWidth / larguraOriginal, 560 / alturaOriginal);
+    const larguraFinal = larguraOriginal * escala;
+    const alturaFinal = alturaOriginal * escala;
 
     return {
       width: Math.round(larguraFinal),
@@ -39,6 +38,7 @@ function redimensionarImagemMantendoProporcao(imagePath, maxWidth = 450) {
 }
 
 async function gerarDOCX(questoes, nomeLista, comGabarito) {
+  questoes = require('./prepararQuestoesDocumento').prepararQuestoesDocumento(questoes);
   // Substituição de caracteres inválidos
   const safeNomeLista = nomeLista
     .replace(/[$%<>:"/\\|?*]+/g, '_')
