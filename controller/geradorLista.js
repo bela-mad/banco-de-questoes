@@ -3,6 +3,8 @@ const { gerarDOCX } = require('../services/gerarDOCX');
 const fs = require('fs');
 const path = require('path');
 const sanitize = require('sanitize-filename');
+const { Questao } = require('../models');
+const { include, validarId } = require('../services/adminQuestaoService');
 
 const TEMP_DIR = path.resolve(__dirname, '..', 'temp');
 
@@ -112,7 +114,17 @@ async function gerarListaMultiFormato(req, res) {
       LIMITE_MAX_QUESTOES
     );
 
-    const questoesSelecionadas = questoes.slice(0, qntdValidada);
+    let ids;
+    try {
+      ids = questoes.slice(0, qntdValidada).map((questao) => validarId(questao.id ?? questao.questao_id ?? questao));
+    } catch {
+      return res.status(400).json({ mensagem: 'IDs de questões inválidos.' });
+    }
+    const disponiveis = await Questao.findAll({ where: { id: ids, status: 'aprovada', ativo: true }, include });
+    if (disponiveis.length !== new Set(ids).size) {
+      return res.status(400).json({ mensagem: 'Uma ou mais questões não estão aprovadas e ativas.' });
+    }
+    const questoesSelecionadas = ids.map((id) => disponiveis.find((questao) => Number(questao.id) === id));
 
     const arquivosProcessados = {};
 

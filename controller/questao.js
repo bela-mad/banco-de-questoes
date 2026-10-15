@@ -321,6 +321,7 @@ module.exports = {
   async getAll(req, res) {
     try {
       const questoes = await Questao.findAll({
+        where: { status: 'aprovada', ativo: true },
         attributes: ["id", "tipo_resposta", "nivel_dificuldade", "fonte"],
         include: [
           {
@@ -355,6 +356,7 @@ module.exports = {
   async getAllWithAnswers(req, res) {
     try {
       const questoes = await Questao.findAll({
+        where: { status: 'aprovada', ativo: true },
         attributes: ["id", "tipo_resposta", "nivel_dificuldade", "fonte"],
         include: [
           {
@@ -420,7 +422,7 @@ module.exports = {
 
     try {
       const questao = await Questao.findByPk(questao_id, {
-        attributes: ["id", "tipo_resposta", "nivel_dificuldade", "fonte"],
+        attributes: ["id", "tipo_resposta", "nivel_dificuldade", "fonte", "status", "ativo"],
         include: [
           {
             model: ConteudoQuestao,
@@ -467,7 +469,7 @@ module.exports = {
         ],
       });
 
-      if (!questao) {
+      if (!questao || questao.status !== 'aprovada' || !questao.ativo) {
         return res.status(404).json({ mensagem: "Questão não encontrada" });
       }
 

@@ -94,7 +94,9 @@ module.exports = {
   // Busca todos os conteúdos de uma questão
   async getByQuestaoId(req, res) {
     try {
-      const { questao_id } = req.params;
+      const questao_id = req.params.questao_id || req.params.id;
+      const publica = await Questao.findOne({ where: { id: questao_id, status: 'aprovada', ativo: true } });
+      if (!publica) return res.status(404).json({ mensagem: 'Questão não encontrada.' });
 
       const conteudos = await ConteudoQuestao.findAll({
         where: { questao_id },

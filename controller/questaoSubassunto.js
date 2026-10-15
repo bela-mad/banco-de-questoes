@@ -90,7 +90,7 @@ module.exports = {
         },
       });
 
-      if (!questao) {
+      if (!questao || questao.status !== 'aprovada' || !questao.ativo) {
         return res.status(404).json({ erro: "Questão não encontrada" });
       }
 
@@ -108,7 +108,8 @@ module.exports = {
   // Lista todas as associações entre questão e subassunto
   async listAllAssociations(req, res) {
     try {
-      const associacoes = await QuestaoSubassunto.findAll();
+      const publicas = await Questao.findAll({ attributes: ['id'], where: { status: 'aprovada', ativo: true } });
+      const associacoes = await QuestaoSubassunto.findAll({ where: { questao_id: { [require('sequelize').Op.in]: publicas.map(q => q.id) } } });
       return res.status(200).json(associacoes);
     } catch (error) {
       res

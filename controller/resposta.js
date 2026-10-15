@@ -37,7 +37,7 @@ module.exports = {
   async delete(req, res) {
     try {
       const { id } = req.params;
-      const resposta = await Resposta.findByPk(id);
+      const resposta = await Resposta.findOne({ where: { id }, include: [{ model: require('../models').Questao, as: 'questoes', where: { status: 'aprovada', ativo: true }, required: true }] });
 
       if (!resposta) {
         return res.status(404).json({ erro: "Resposta não encontrada." });
@@ -76,7 +76,7 @@ module.exports = {
           .json({ erro: "O tipo de resposta, se enviado, deve ser válido." });
       }
 
-      const resposta = await Resposta.findByPk(id);
+      const resposta = await Resposta.findOne({ where: { id }, include: [{ model: require('../models').Questao, as: 'questoes', where: { status: 'aprovada', ativo: true }, required: true }] });
       if (!resposta) {
         return res.status(404).json({ erro: "Resposta não encontrada." });
       }
@@ -98,7 +98,7 @@ module.exports = {
   async getById(req, res) {
     try {
       const { id } = req.params;
-      const resposta = await Resposta.findByPk(id);
+      const resposta = await Resposta.findOne({ where: { id }, include: [{ model: require('../models').Questao, as: 'questoes', where: { status: 'aprovada', ativo: true }, required: true }] });
 
       if (!resposta) {
         return res.status(404).json({ erro: "Resposta não encontrada." });
@@ -114,7 +114,7 @@ module.exports = {
   // Buscar todas as respostas
   async getAll(req, res) {
     try {
-      const respostas = await Resposta.findAll();
+      const respostas = await Resposta.findAll({ include: [{ model: require('../models').Questao, as: 'questoes', where: { status: 'aprovada', ativo: true }, required: true }] });
       return res.status(200).json(respostas);
     } catch (error) {
       console.error("Erro no getAll de Resposta:", error);
