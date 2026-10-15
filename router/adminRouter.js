@@ -1,0 +1,30 @@
+const express = require('express');
+const { rateLimit } = require('express-rate-limit');
+const admin = require('../controller/admin');
+const { sessao, exigirAdmin, validarOrigem, exigirHttps } = require('../middleware/admin');
+const router = express.Router();
+
+router.use(exigirHttps);
+router.use(sessao);
+router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+router.post('/login', validarOrigem, ...require('../services/limitesLogin').criarLimitesLogin(), admin.login);
+router.use(exigirAdmin);
+router.use(validarOrigem);
+router.get('/me', admin.me);
+router.post('/logout', admin.logout);
+router.get('/dashboard', admin.dashboard);
+router.get('/relatorio', admin.relatorio);
+router.get('/submissoes', admin.submissoes);
+router.get('/submissoes/:id/semelhantes', admin.semelhantes);
+router.get('/submissoes/:id', admin.detalheSubmissao);
+router.put('/submissoes/:id', (req, res) => res.status(403).json({ mensagem: 'Solicite a correção ao autor da submissão.' }));
+router.patch('/submissoes/:id', admin.revisarSubmissao);
+router.post('/submissoes/:id/email', rateLimit({ windowMs: 60000, limit: 5 }), require('../controller/correcaoSubmissao').reenviar);
+router.get('/questoes', admin.questoes);
+router.get('/questoes/:id', admin.detalheQuestao);
+router.put('/questoes/:id', admin.editarQuestao);
+router.patch('/questoes/:id/status', admin.statusQuestao);
+router.use((req, res) => res.status(404).json({ mensagem: 'Rota não encontrada.' }));
+router.use(require('../middleware/erroAdmin'));
+
+module.exports = router;

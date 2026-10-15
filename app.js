@@ -20,6 +20,7 @@ const origensPermitidas = (process.env.CORS_ORIGINS || "")
   .filter(Boolean);
 app.use(cors({
   origin: origensPermitidas.length > 0 ? origensPermitidas : false,
+  credentials: true,
 }));
 const PORT = process.env.BACK_PORT || process.env.PORT || 3001;
 const HOST = process.env.BACK_HOST || "127.0.0.1";
@@ -40,7 +41,9 @@ const geradorRoutes = require('./router/geradorListaRouter.js');
 const downloadsRoutes = require('./router/downloadsRouter');
 
 // Acervo estático de imagens das questões.
-app.use('/imagens', express.static(path.join(__dirname, 'public', 'imagens')));
+app.use('/imagens', require('./services/imagensSubmissao').protegerImagem, express.static(path.join(__dirname, 'public', 'imagens')));
+app.use('/admin', require('./router/adminRouter'));
+app.use('/submissoes', require('./router/submissaoRouter'));
 app.use('/assuntos', assuntoRoutes);
 app.use('/assunto-subassunto', assuntoSubassuntoRoutes);
 app.use('/conteudo-questoes', conteudoQuestaoRoutes);
@@ -60,6 +63,7 @@ app.use('/gera-lista', geradorRoutes);
 app.get("/", (req, res) => {
   res.send("Banco de Questões API");
 });
+app.use(require('./middleware/erroAdmin'));
 
 async function iniciarServidor() {
   await sequelize.authenticate();

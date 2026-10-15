@@ -6,6 +6,12 @@ const questao = require('../controller/questao');
 // router.post('/', questao.create);
 router.post('/select-random', questao.selectRandom);
 router.post('/contagem', questao.getQuestoesCount);
+router.get('/disponibilidade', async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(await require('../services/disponibilidadeLista').carregarDisponibilidade());
+  } catch (error) { next(error); }
+});
 // router.delete('/:id', questao.delete);
 // router.put('/:id', questao.update);
 router.get('/', questao.getAll);
