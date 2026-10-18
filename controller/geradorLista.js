@@ -3,8 +3,8 @@ const { gerarDOCX } = require('../services/gerarDOCX');
 const fs = require('fs');
 const path = require('path');
 const sanitize = require('sanitize-filename');
-const { Questao } = require('../models');
-const { include, validarId } = require('../services/adminQuestaoService');
+const { validarId } = require('../services/adminQuestaoService');
+const { buscarTodasQuestoesParaDocumento } = require('../services/exportacaoQuestoes');
 
 const TEMP_DIR = path.resolve(__dirname, '..', 'temp');
 
@@ -33,8 +33,8 @@ const FORMATOS_SUPORTADOS = {
   docx: { gerar: gerarDOCX, contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }
 };
 
-const LIMITE_MAX_QUESTOES = 30;
-const TIMEOUT_GERACAO = 30000; // 30 segundos de timeout
+// Evita acumular documentos grandes em memória no mesmo processo.
+let geracaoEmAndamento = false;
 const TEMPO_MINIMO_ENTRE_REQUISICOES_MS = 2000; // 2 segundos entre requisições do mesmo usuário
 const LIMITE_CACHE_IPS = 5000;
 
@@ -60,16 +60,8 @@ function validarIntervaloRequisicao(ip) {
   return true;
 }
 
-function executarComTimeout(promise, timeout) {
-  return Promise.race([
-    promise,
-    new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Operação expirou. Tente novamente.')), timeout)
-    )
-  ]);
-}
-
 async function gerarListaMultiFormato(req, res) {
+  let reservouGeracao = false;
   try {
     // Validação de intervalo mínimo entre requisições
     const clientIp = req.ip || req.connection.remoteAddress;
@@ -107,37 +99,43 @@ async function gerarListaMultiFormato(req, res) {
       nomeLista = nomeLista.substring(0, 100);
     }
 
-    // Validar quantidade de questões
-    const qntdValidada = Math.min(
-      Math.max(1, parseInt(quantidade) || questoes.length),
-      questoes.length,
-      LIMITE_MAX_QUESTOES
-    );
+    const solicitada = quantidade === undefined ? questoes.length : Number(quantidade);
+    if (!Number.isSafeInteger(solicitada) || solicitada < 1) {
+      return res.status(400).json({ error: 'Informe uma quantidade inteira e positiva.' });
+    }
+    const qntdValidada = Math.min(solicitada, questoes.length);
 
     let ids;
     try {
-      ids = questoes.slice(0, qntdValidada).map((questao) => validarId(questao.id ?? questao.questao_id ?? questao));
+      ids = [...new Set(questoes.slice(0, qntdValidada).map((questao) => validarId(questao?.id ?? questao?.questao_id ?? questao)))];
     } catch {
       return res.status(400).json({ mensagem: 'IDs de questões inválidos.' });
     }
-    const disponiveis = await Questao.findAll({ where: { id: ids, status: 'aprovada', ativo: true }, include });
+    if (geracaoEmAndamento) {
+      res.setHeader('Retry-After', '10');
+      return res.status(503).json({ error: 'Há uma lista sendo gerada. Aguarde alguns instantes e tente novamente.' });
+    }
+    geracaoEmAndamento = true;
+    reservouGeracao = true;
+    const disponiveis = await buscarTodasQuestoesParaDocumento({
+      ids, incluirRespostas: comGabarito === true || comGabarito === 'true'
+    });
     if (disponiveis.length !== new Set(ids).size) {
       return res.status(400).json({ mensagem: 'Uma ou mais questões não estão aprovadas e ativas.' });
     }
-    const questoesSelecionadas = ids.map((id) => disponiveis.find((questao) => Number(questao.id) === id));
+    const porId = new Map(disponiveis.map(questao => [Number(questao.id), questao]));
+    const questoesSelecionadas = ids.map(id => porId.get(id));
+    formatos = [...new Set(formatos)];
 
     const arquivosProcessados = {};
 
-    // Processar cada formato com timeout
+    // Processar um formato por vez. Um timeout não cancelaria o trabalho em andamento.
     for (const formato of formatos) {
       const config = FORMATOS_SUPORTADOS[formato];
       if (!config) continue;
 
       try {
-        const caminho = await executarComTimeout(
-          config.gerar(questoesSelecionadas, nomeLista, comGabarito),
-          TIMEOUT_GERACAO
-        );
+        const caminho = await config.gerar(questoesSelecionadas, nomeLista, comGabarito);
 
         if (caminho && isPathDentroDeTemp(caminho)) {
           arquivosProcessados[formato] = {
@@ -194,6 +192,8 @@ async function gerarListaMultiFormato(req, res) {
   } catch (err) {
     console.error('[ERRO_GERADOR_LISTA]:', err);
     return res.status(500).json({ error: 'Erro interno no processamento da lista.' });
+  } finally {
+    if (reservouGeracao) geracaoEmAndamento = false;
   }
 }
 

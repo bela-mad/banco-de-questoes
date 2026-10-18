@@ -40,13 +40,13 @@ module.exports = {
         },
         // 7
         {
-            nome: 'Cálculo de Grafos',
+            nome: 'Cálculo de grafos',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 8
         {
-            nome: 'Conceitos de Grafos',
+            nome: 'Conceitos e propriedades',
             created_at: new Date(),
             updated_at: new Date()
         },
@@ -64,7 +64,7 @@ module.exports = {
         },
         // 11
         {
-            nome: 'Prova direta',
+            nome: 'Prova direta e por exaustão',
             created_at: new Date(),
             updated_at: new Date()
         },
@@ -82,7 +82,7 @@ module.exports = {
         },
         // 14
         {
-            nome: 'Relação de Recorrência',
+            nome: 'Relações de recorrência',
             created_at: new Date(),
             updated_at: new Date()
         },
@@ -107,6 +107,96 @@ module.exports = {
         // 18
         {
             nome: 'Resistores e Lei de Ohm',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            id: 19,
+            nome: 'Lógica proposicional',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            id: 20,
+            nome: 'Quantificadores e predicados',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            id: 21,
+            nome: 'Regras de inferência',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            id: 22,
+            nome: 'Prova por contradição ou absurdo',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            id: 23,
+            nome: 'Contraexemplos e erros em demonstrações',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            id: 24,
+            nome: 'Aplicações da indução',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            id: 25,
+            nome: 'Definições e funções recursivas',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            id: 26,
+            nome: 'Sequências e estruturas recursivas',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            id: 27,
+            nome: 'Aplicações da recursividade',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            id: 28,
+            nome: 'Resolução de recorrências',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            id: 29,
+            nome: 'Fórmula fechada e aplicações',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            id: 30,
+            nome: 'Invariantes e especificação',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            id: 31,
+            nome: 'Algoritmos iterativos',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            id: 32,
+            nome: 'Algoritmos recursivos',
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            id: 33,
+            nome: 'Caminhos, conectividade e árvores',
             created_at: new Date(),
             updated_at: new Date()
         },

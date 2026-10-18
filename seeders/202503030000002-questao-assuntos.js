@@ -1,31 +1,14 @@
-// 'use strict';
-
-// module.exports = {
-//     up: async (queryInterface, Sequelize) => queryInterface.bulkInsert('questoes_assuntos', [
-//         // Exemplo de estrutura de QuestãoAssunto
-//         // {
-//         //     questao_id: 1,
-//         //     assunto_id: 1,
-//         //     created_at: new Date(),
-//         //     updated_at: new Date()
-//         // },
-//     ]),
-
-//     down: async (queryInterface) => queryInterface.bulkDelete('questoes_assuntos', null, {})
-// };
-
 'use strict';
 
+const vinculos = [];
 module.exports = {
-  up: async (queryInterface) => {
-    const respostas = [];
-
-    if (respostas.length > 0) {
-      await queryInterface.bulkInsert('respostas', respostas, {});
-    }
+  async up(queryInterface) {
+    if (vinculos.length) await queryInterface.bulkInsert('questoes_assuntos', vinculos);
   },
-
-  down: async (queryInterface) => {
-    await queryInterface.bulkDelete('respostas', null, {});
+  async down(queryInterface) {
+    // Remover somente os vínculos pertencentes a este seeder
+    for (const { questao_id, assunto_id } of vinculos) {
+      await queryInterface.bulkDelete('questoes_assuntos', { questao_id, assunto_id });
+    }
   }
 };

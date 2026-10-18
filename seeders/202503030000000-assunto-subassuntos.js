@@ -120,6 +120,96 @@ module.exports = {
             created_at: new Date(),
             updated_at: new Date()
         },
+        {
+            assunto_id: 83,
+            subassunto_id: 19,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            assunto_id: 83,
+            subassunto_id: 20,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            assunto_id: 83,
+            subassunto_id: 21,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            assunto_id: 27,
+            subassunto_id: 22,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            assunto_id: 27,
+            subassunto_id: 23,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            assunto_id: 26,
+            subassunto_id: 24,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            assunto_id: 84,
+            subassunto_id: 25,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            assunto_id: 84,
+            subassunto_id: 26,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            assunto_id: 84,
+            subassunto_id: 27,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            assunto_id: 28,
+            subassunto_id: 28,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            assunto_id: 28,
+            subassunto_id: 29,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            assunto_id: 85,
+            subassunto_id: 30,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            assunto_id: 85,
+            subassunto_id: 31,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            assunto_id: 85,
+            subassunto_id: 32,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
+        {
+            assunto_id: 25,
+            subassunto_id: 33,
+            created_at: new Date(),
+            updated_at: new Date()
+        },
     ]),
 
     down: async (queryInterface) => queryInterface.bulkDelete('assuntos_subassuntos', null, {})

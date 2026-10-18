@@ -13,8 +13,7 @@ const TAMANHO_LOTE_PADRAO = 100;
 
 /**
  * Busca todas as questões ativas, em lotes, com o conteúdo necessário para
- * gerar documentos. Esta função vai ser reutilizada por uma rota de
- * administração futuramente.
+ * gerar documentos
  */
 async function buscarTodasQuestoesParaDocumento({
   incluirRespostas = false,
@@ -37,6 +36,8 @@ async function buscarTodasQuestoesParaDocumento({
     const include = [{
       model: ConteudoQuestao,
       as: 'conteudos_questoes',
+      separate: true,
+      order: [['ordem', 'ASC']],
       required: false
     }, {
       model: Assunto,
@@ -67,6 +68,8 @@ async function buscarTodasQuestoesParaDocumento({
       include: [{
         model: ConteudoResposta,
         as: 'conteudos_respostas',
+        separate: true,
+        order: [['ordem', 'ASC']],
         required: false
       }]
     });

@@ -313,7 +313,7 @@ module.exports = {
       res.status(200).json(questoes);
     } catch (error) {
       console.error("Erro ao selecionar questões aleatórias:", error);
-      res.status(500).json({ erro: "Erro ao buscar questões aleatórias" });
+      res.status(error.status || 500).json({ erro: error.status === 400 ? error.message : "Erro ao buscar questões aleatórias" });
     }
   },
 

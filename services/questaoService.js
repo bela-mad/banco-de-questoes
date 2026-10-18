@@ -91,7 +91,7 @@ async function selectRandomQuestions(filters) {
     });
 
     if (subQuery.length > 0) {
-      const idsSubQuery = subQuery.map(q => q.id);
+      const idsSubQuery = [...new Set(subQuery.map(q => q.id))];
 
       if (where.id) {
         const idsAtuais = where.id[Op.in] || [];
@@ -105,7 +105,10 @@ async function selectRandomQuestions(filters) {
     }
   }
 
-  const limite = Math.min(Math.max(Number.parseInt(quantidade, 10) || 10, 1), 20);
+  const limite = quantidade === undefined ? 10 : Number(quantidade);
+  if (!Number.isSafeInteger(limite) || limite < 1) {
+    throw Object.assign(new Error('Informe uma quantidade inteira e positiva.'), { status: 400 });
+  }
   const questoesIds = await Questao.findAll({
     attributes: ['id'],
     where,
@@ -122,6 +125,7 @@ async function selectRandomQuestions(filters) {
     as: "conteudos_questoes",
     required: false,
     attributes: ['id', 'tipo_conteudo', 'texto', 'descricao', 'caminho', 'hash', 'tamanho', 'ordem'],
+    separate: true,
     order: [['ordem', 'ASC']]
   });
 
@@ -133,17 +137,17 @@ async function selectRandomQuestions(filters) {
       model: Resposta,
       as: "respostas",
       required: false,
-      include: [{ model: ConteudoResposta, as: "conteudos_respostas" }]
+      include: [{ model: ConteudoResposta, as: "conteudos_respostas", separate: true, order: [['ordem', 'ASC']] }]
     });
   }
 
   const questoes = await Questao.findAll({
     where: { id: idsSelecionados, status: 'aprovada', ativo: true },
-    include,
-    order: Sequelize.literal('RAND()')
+    include
   });
 
-  return questoes;
+  const porId = new Map(questoes.map(questao => [String(questao.id), questao]));
+  return idsSelecionados.map(id => porId.get(String(id))).filter(Boolean);
 }
 
 async function countQuestions(filters) {
