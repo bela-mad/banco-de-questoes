@@ -4,108 +4,126 @@ module.exports = {
     up: async (queryInterface) => queryInterface.bulkInsert('subassuntos', [
         // 1
         {
+            id: 1,
             nome: 'Modelo Lógico',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 2
         {
+            id: 2,
             nome: 'Normalização',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 3
         {
+            id: 3,
             nome: 'Árvore AVL',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 4
         {
+            id: 4,
             nome: 'Árvores Binárias de Busca',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 5
         {
+            id: 5,
             nome: 'Trie',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 6
         {
+            id: 6,
             nome: 'Algoritmos',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 7
         {
+            id: 7,
             nome: 'Cálculo de grafos',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 8
         {
+            id: 8,
             nome: 'Conceitos e propriedades',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 9
         {
+            id: 9,
             nome: 'Indução forte (PIC)',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 10
         {
+            id: 10,
             nome: 'Indução fraca (PIM)',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 11
         {
+            id: 11,
             nome: 'Prova direta e por exaustão',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 12
         {
+            id: 12,
             nome: 'Prova pela contrapositiva',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 13
         {
+            id: 13,
             nome: 'Conceitos',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 14
         {
+            id: 14,
             nome: 'Relações de recorrência',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 15
         {
+            id: 15,
             nome: 'Conceitos',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 16
         {
+            id: 16,
             nome: 'Tipos de autômatos',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 17
         {
+            id: 17,
             nome: 'Teoremas de Gödel e Turing',
             created_at: new Date(),
             updated_at: new Date()
         },
         // 18
         {
+            id: 18,
             nome: 'Resistores e Lei de Ohm',
             created_at: new Date(),
             updated_at: new Date()

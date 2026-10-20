@@ -88,7 +88,7 @@ module.exports = {
         },
         {
             materia_id: 6,
-            assunto_id: 13,
+            assunto_id: 1,
             created_at: new Date(),
             updated_at: new Date()
         },
@@ -271,12 +271,7 @@ module.exports = {
             created_at: new Date(),
             updated_at: new Date()
         },
-        {
-            materia_id: 11,
-            assunto_id: 43,
-            created_at: new Date(),
-            updated_at: new Date()
-        },
+
         // Matéria 12
         {
             materia_id: 12,
@@ -292,7 +287,7 @@ module.exports = {
         },
         {
             materia_id: 12,
-            assunto_id: 46,
+            assunto_id: 83,
             created_at: new Date(),
             updated_at: new Date()
         },
@@ -466,24 +461,9 @@ module.exports = {
             created_at: new Date(),
             updated_at: new Date()
         },
-        {
-            materia_id: 20,
-            assunto_id: 71,
-            created_at: new Date(),
-            updated_at: new Date()
-        },
-        {
-            materia_id: 20,
-            assunto_id: 72,
-            created_at: new Date(),
-            updated_at: new Date()
-        },
-        {
-            materia_id: 20,
-            assunto_id: 73,
-            created_at: new Date(),
-            updated_at: new Date()
-        },
+
+
+
         {
             materia_id: 20,
             assunto_id: 80,
