@@ -14,17 +14,17 @@ function similaridade(a, b) {
   return intersection / (first.size + second.size - intersection);
 }
 const extrairTexto = contents => [...(contents || [])].sort((a, b) => a.ordem - b.ordem).filter(item => item.tipo_conteudo === 'texto').map(item => item.texto).join(' ');
-async function buscarSemelhantes(questao, transaction) {
+async function buscarSemelhantes(questao, transaction, { incluirInativas = false } = {}) {
   const { Questao, ConteudoQuestao, Sequelize } = require('../models');
   const texto = extrairTexto(questao.conteudos_questoes);
   if (normalizar(texto).length < 20) return [];
   const candidates = await Questao.findAll({
-    attributes: ['id'], where: { status: 'aprovada', ativo: true, id: { [Sequelize.Op.ne]: questao.id } },
+    attributes: ['id', 'ativo'], where: { status: 'aprovada', ...(incluirInativas ? {} : { ativo: true }), id: { [Sequelize.Op.ne]: questao.id } },
     include: [{ model: ConteudoQuestao, as: 'conteudos_questoes', attributes: ['texto', 'tipo_conteudo', 'ordem'] }], transaction
   });
   return candidates.map(item => {
     const previa = extrairTexto(item.conteudos_questoes);
-    return { id: item.id, codigo: `Q${item.id}`, previa: previa.slice(0, 240), similaridade: similaridade(texto, previa) };
+    return { id: item.id, ativo: Boolean(item.ativo), codigo: `Q${item.id}`, previa: previa.slice(0, 240), similaridade: similaridade(texto, previa) };
   }).filter(item => item.similaridade >= 0.72).sort((a, b) => b.similaridade - a.similaridade).slice(0, 5);
 }
 module.exports = { similaridade, buscarSemelhantes };

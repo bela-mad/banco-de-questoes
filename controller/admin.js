@@ -101,7 +101,7 @@ module.exports = {
     try {
       const submissao = await buscarSubmissao(req.params.id);
       const questao = await service.buscarQuestao(submissao.questao_id);
-      res.json(await buscarSemelhantes(questao));
+      res.json(await buscarSemelhantes(questao, undefined, { incluirInativas: true }));
     } catch (error) { next(error); }
   },
 
@@ -204,9 +204,17 @@ module.exports = {
       const resultado = await sequelize.transaction(transacao, async (transaction) => {
         const questao = await bloquearQuestao(req.params.id, transaction);
         if (req.body.ativo && questao.status !== 'aprovada') throw service.erro('Apenas questões aprovadas podem ser ativadas.', 409);
+        if (req.body.ativo && !questao.ativo && req.body.confirmarSemelhantes !== true) {
+          const atual = await service.buscarQuestao(questao.id, transaction);
+          const semelhantes = await buscarSemelhantes(atual, transaction);
+          if (semelhantes.length) return { codigo: 'QUESTOES_SEMELHANTES', semelhantes };
+        }
         await questao.update({ ativo: req.body.ativo }, { transaction });
         return service.detalhe(await service.buscarQuestao(questao.id, transaction));
       });
+      if (resultado.codigo === 'QUESTOES_SEMELHANTES') {
+        return res.status(409).json({ ...resultado, mensagem: 'Existem questões ativas semelhantes. Compare o conteúdo antes de confirmar a ativação.' });
+      }
       res.json(resultado);
     } catch (error) { next(error); }
   },
