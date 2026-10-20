@@ -461,9 +461,6 @@ module.exports = {
             created_at: new Date(),
             updated_at: new Date()
         },
-
-
-
         {
             materia_id: 20,
             assunto_id: 80,
